@@ -126,23 +126,11 @@ function fish_prompt
         set right_prompt "$right_prompt$(__right_segment $info_color $bg_main " $time_symbol $duration s ")"
     end
     
-    if set -q VIRTUAL_ENV
-        set -l venv_name (basename $VIRTUAL_ENV)
-        __segment $accent_color $bg_main "$python_symbol $venv_name" $warn_color
-    end
-    
-    if test -e package.json
+    if test -e package.json; and command -sq node
         set -l node_version (node -v | string replace -r '^v' '')
-        __segment $warn_color $bg_main "$node_symbol $node_version"
+        __segment $warn_color $bg_main " $node_symbol $node_version "
     end
-    
-    set -l right_prompt ""
-    
-    if test $cmd_duration -gt 2000
-        set -l duration (math $cmd_duration / 1000)
-        set right_prompt "$right_prompt$(__right_segment $info_color $bg_main " $time_symbol $duration s ")"
-    end
-    
+
     set -l jobs_count (jobs -p | wc -l)
     if test $jobs_count -gt 0
         set right_prompt "$right_prompt$(__right_segment $info_color $bg_main "󱜯 $jobs_count")"
@@ -154,8 +142,8 @@ function fish_prompt
     
     set right_prompt "$right_prompt$(__right_segment $main_color $bg_main)"
     
-    set -l term_width (tput cols)
-    set -l prompt_width (string length (string replace -a '\e[[\d;]*m' '' "$right_prompt"))
+    set -l term_width $COLUMNS
+    set -l prompt_width (string length --visible -- "$right_prompt")
     set -l padding_width (math "$term_width - $prompt_width")
     
     printf "%*s%s\n" $padding_width "" "$right_prompt"

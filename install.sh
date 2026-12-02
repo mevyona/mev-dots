@@ -44,7 +44,9 @@ bash <(curl -fsSL https://ii.clsty.link/get)
 # ---------------------------------------------------------------------------
 info "Paquets de base"
 sudo pacman -S --needed --noconfirm \
-    wofi rofi nautilus kitty fish discord python python-pip nvidia noto-fonts-emoji unzip
+    nvidia-open nvidia-utils \
+    wofi rofi rofi-emoji nautilus kitty fish fastfetch discord python python-pip unzip \
+    rog-control-center papirus-icon-theme noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd
 
 for pkg in code dunst; do
     if pacman -Qq "$pkg" &>/dev/null; then
@@ -52,7 +54,7 @@ for pkg in code dunst; do
     fi
 done
 
-paru -S --needed --noconfirm visual-studio-code-bin rog-control-center rofi-emoji
+paru -S --needed --noconfirm visual-studio-code-bin
 
 # ---------------------------------------------------------------------------
 # 5. Logiciels au choix
@@ -71,9 +73,9 @@ SOFTWARE=(
     "Helium|aur|helium-browser-bin"
     "Steam|pacman|steam lib32-nvidia-utils"
     "OBS Studio|pacman|obs-studio"
-    "VLC|pacman|vlc"
+    "VLC|pacman|vlc vlc-plugins-all"
     "Proton Authenticator|aur|proton-authenticator-bin"
-    "Google Drive (rclone)|pacman|rclone"
+    "Google Drive (rclone)|pacman|rclone fuse3"
     "Claude Code|cmd|curl -fsSL https://claude.ai/install.sh | bash"
     "rtk|cmd|curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh"
 )
