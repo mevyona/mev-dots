@@ -1,0 +1,41 @@
+-- Réglages perso, appliqués après ceux d'end-4
+
+hl.monitor({
+    output = "",
+    mode = "1920x1080@144",
+    position = "auto",
+    scale = 1,
+})
+
+hl.config({
+    input = {
+        kb_layout = "fr,us",
+        kb_options = "grp:alt_space_toggle",
+        numlock_by_default = true,
+        repeat_delay = 250,
+        repeat_rate = 35,
+        touchpad = {
+            natural_scroll = true,
+        },
+    },
+    general = {
+        gaps_in = 3,
+        gaps_out = 8,
+        border_size = 2,
+        col = {
+            active_border = "rgba(e2c0fcff)",
+            inactive_border = "rgba(9f6bc1cc)",
+        },
+    },
+    decoration = {
+        rounding = 10,
+    },
+    misc = {
+        vrr = 1,
+        disable_hyprland_logo = true,
+        force_default_wallpaper = 0,
+    },
+    cursor = {
+        no_hardware_cursors = true, -- NVIDIA
+    },
+})
