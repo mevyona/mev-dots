@@ -156,7 +156,7 @@ if is_selected "PostgreSQL" && [[ ! -d /var/lib/postgres/data/base ]]; then
     ok "PostgreSQL initialisé et démarré"
 fi
 if is_selected "Google Drive (rclone)"; then
-    warn "Google Drive : lance 'rclone config' pour ajouter ton compte (type « drive »)."
+    warn "Google Drive : lance 'rclone config', crée un remote nommé « gdrive » (type « drive »). Il sera monté dans ~/GoogleDrive."
 fi
 
 # ---------------------------------------------------------------------------
