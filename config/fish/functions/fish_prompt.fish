@@ -14,21 +14,21 @@ function fish_prompt
     set -l path_color E2C0FC
     set -l user_host_color CBA6F7
     
-    set -l separator ""
+    set -l separator ""
     set -l git_symbol "󰊢"
-    set -l python_symbol ""
-    set -l node_symbol ""
+    set -l python_symbol ""
+    set -l node_symbol ""
     set -l time_symbol "󰥔"
     set -l folder_symbol "󰝰"
-    set -l error_symbol ""
+    set -l error_symbol ""
     set -l root_symbol "󰯄"
     set -l user_symbol "󰣇"
     set -l machine_symbol "󰌢"
     set -l prompt_char "→"
-    set -l right_separator ""
+    set -l right_separator ""
     set -l arch_symbol "󰣇"
-    set -l round_left ""
-    set -l round_right ""
+    set -l round_left ""
+    set -l round_right ""
     
     function __segment
         set -l bg $argv[1]
@@ -102,14 +102,14 @@ function fish_prompt
         if test -n "$git_status"
             set git_color $warn_color
             set -l changes (count $git_status)
-            set git_state " $changes"
+            set git_state "  $changes"
         end
         
         set -l ahead_behind (git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)
         if test $status -eq 0
             echo $ahead_behind | read behind ahead
-            test $behind -gt 0; and set git_state "$git_state "
-            test $ahead -gt 0; and set git_state "$git_state "
+            test $behind -gt 0; and set git_state "$git_state ⇣"
+            test $ahead -gt 0; and set git_state "$git_state ⇡"
         end
         
         __segment $git_color $bg_main " $git_symbol $git_branch $git_state " $secondary_accent

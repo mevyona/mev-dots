@@ -114,7 +114,11 @@ is_selected() {
 # Steam a besoin du dépôt multilib
 if is_selected "Steam" && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
     info "Activation du dépôt multilib (pour Steam)"
-    sudo sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' /etc/pacman.conf
+    if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+        sudo sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' /etc/pacman.conf
+    else
+        printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null
+    fi
     sudo pacman -Sy
 fi
 
