@@ -279,6 +279,38 @@ if [[ "$(getent passwd "$USER" | cut -d: -f7)" != */fish ]]; then
     run "chsh vers fish" chsh -s /usr/bin/fish
 fi
 
+# Quickshell (end-4) : barre de gauche sans chat IA ni anime, notifications en haut au centre
+tweak_quickshell() {
+    local qs=~/.config/quickshell/ii popup cfg=~/.config/illogical-impulse/config.json
+    popup="$qs/modules/ii/notificationPopup/NotificationPopup.qml"
+    [[ -f "$popup" ]] || { echo "Quickshell end-4 introuvable"; return 1; }
+    # Bug end-4 : le code lit notifications.forceMonitor alors que Config.qml définit notifications.monitor
+    sed -i 's/notifications\.forceMonitor\./notifications.monitor./g' \
+        "$popup" "$qs/modules/settings/InterfaceConfig.qml" || return 1
+    # Popups centrées horizontalement (au lieu d'être collées à droite)
+    python - "$popup" <<'PY' || return 1
+import sys
+p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+s = s.replace("            top: true\n            right: true\n            bottom: true\n",
+              "            top: true\n            bottom: true\n")
+s = s.replace("                right: parent.right\n                rightMargin: 4\n",
+              "                horizontalCenter: parent.horizontalCenter\n")
+open(p, "w", encoding="utf-8").write(s)
+PY
+    if [[ -f "$cfg" ]]; then
+        python - "$cfg" <<'PY'
+import json, sys
+p = sys.argv[1]; raw = open(p, encoding="utf-8").read(); c = json.loads(raw)
+c.setdefault("policies", {}).update({"ai": 0, "weeb": 0})
+open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
+PY
+    else
+        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0")
+    fi
+}
+info "Réglages Quickshell"
+run "Réglages Quickshell (barre gauche, notifications)" tweak_quickshell
+
 # ---------------------------------------------------------------------------
 # 7. Thème SDDM
 # ---------------------------------------------------------------------------
