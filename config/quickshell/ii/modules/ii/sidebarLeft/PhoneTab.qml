@@ -46,6 +46,13 @@ Item {
     function title(conv) {
         return conv ? conv.names.join(", ") : "";
     }
+    // Première lettre ou chiffre du nom (le moteur JS de QML ne connaît pas \p{L})
+    function initial(name) {
+        for (const ch of name) {
+            if (ch.toLowerCase() !== ch.toUpperCase() || (ch >= "0" && ch <= "9")) return ch.toUpperCase();
+        }
+        return "#";
+    }
     function timeText(ms) {
         const d = new Date(ms), now = new Date();
         if (d.toDateString() === now.toDateString()) return Qt.formatTime(d, "hh:mm");
@@ -171,14 +178,20 @@ Item {
                     }
                 }
                 IconToolbarButton {
+                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
+                    Layout.fillHeight: false
                     implicitHeight: 34
+                    implicitWidth: 34
                     text: "ring_volume"
                     enabled: phoneTab.online
                     onClicked: phoneTab.phone(["ring"])
                     StyledToolTip { text: Translation.tr("Ring the phone") }
                 }
                 IconToolbarButton {
+                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
+                    Layout.fillHeight: false
                     implicitHeight: 34
+                    implicitWidth: 34
                     text: "edit_square"
                     enabled: phoneTab.online
                     onClicked: { phoneTab.openThread = null; phoneTab.composing = true; numberField.forceActiveFocus(); }
@@ -218,7 +231,7 @@ Item {
                         color: convItem.modelData.read ? Appearance.colors.colLayer2 : Appearance.colors.colPrimaryContainer
                         StyledText {
                             anchors.centerIn: parent
-                            text: (phoneTab.title(convItem.modelData).match(/[\p{L}\d]/u) ?? ["#"])[0].toUpperCase()
+                            text: phoneTab.initial(phoneTab.title(convItem.modelData))
                             font.weight: Font.Medium
                             color: convItem.modelData.read ? Appearance.colors.colOnLayer2 : Appearance.colors.colOnPrimaryContainer
                         }
@@ -271,7 +284,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                IconToolbarButton { implicitHeight: 34; text: "arrow_back"; onClicked: { phoneTab.openThread = null; phoneTab.messages = []; } }
+                IconToolbarButton { Layout.fillHeight: false; implicitHeight: 34; implicitWidth: 34; text: "arrow_back"; onClicked: { phoneTab.openThread = null; phoneTab.messages = []; } }
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -360,7 +373,10 @@ Item {
                     onAccepted: sendReply.clicked()
                 }
                 IconToolbarButton {
+                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
+                    Layout.fillHeight: false
                     implicitHeight: 34
+                    implicitWidth: 34
                     id: sendReply
                     text: "send"
                     enabled: phoneTab.online && replyField.text.trim() !== ""
@@ -383,7 +399,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                IconToolbarButton { implicitHeight: 34; text: "arrow_back"; onClicked: phoneTab.composing = false }
+                IconToolbarButton { Layout.fillHeight: false; implicitHeight: 34; implicitWidth: 34; text: "arrow_back"; onClicked: phoneTab.composing = false }
                 StyledText {
                     text: Translation.tr("New message")
                     font.pixelSize: Appearance.font.pixelSize.normal
@@ -412,7 +428,10 @@ Item {
                     onAccepted: sendNew.clicked()
                 }
                 IconToolbarButton {
+                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
+                    Layout.fillHeight: false
                     implicitHeight: 34
+                    implicitWidth: 34
                     id: sendNew
                     text: "send"
                     enabled: phoneTab.online && numberField.text.trim() !== "" && newMessageField.text.trim() !== ""
