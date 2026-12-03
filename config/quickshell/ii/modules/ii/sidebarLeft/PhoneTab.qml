@@ -141,6 +141,48 @@ Item {
         if (d.toDateString() === yesterday.toDateString()) return Translation.tr("Yesterday");
         return Qt.formatDate(d, d.getFullYear() === now.getFullYear() ? "dd/MM" : "dd/MM/yy");
     }
+    // --- Défilement à inertie (pavé tactile) : la liste suit les doigts, puis continue sur sa
+    // lancée et ralentit quand on les lève (Qt ne le fait pas tout seul pour le pavé tactile)
+    property var kinetic: ({})       // par liste : derniers mouvements [temps, delta]
+    property var kineticView: null   // liste qui défilait en dernier (fin détectée par timer)
+    function kineticWheel(view, key, ev) {
+        // Molette de souris (crans de 120, pas de pixels) : comportement normal de Qt
+        if (ev.pixelDelta.y === 0 && ev.phase === Qt.NoScrollPhase) { ev.accepted = false; return; }
+        const now = Date.now();
+        const st = phoneTab.kinetic[key] ?? (phoneTab.kinetic[key] = { samples: [] });
+        if (ev.phase === Qt.ScrollBegin) { view.cancelFlick(); st.samples = []; }
+        const dy = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 8;
+        if (dy !== 0) {
+            view.cancelFlick();
+            const top = view.originY, bottom = Math.max(top, top + view.contentHeight - view.height);
+            view.contentY = Math.max(top, Math.min(view.contentY - dy, bottom));
+            st.samples.push([now, dy]);
+            st.samples = st.samples.filter(s => now - s[0] < 100);
+            phoneTab.kineticView = { view: view, key: key };
+            kineticEnd.restart();
+        }
+        if (ev.phase === Qt.ScrollEnd) kineticRelease(view, key);
+        ev.accepted = true;
+    }
+    function kineticRelease(view, key) {
+        kineticEnd.stop();
+        const st = phoneTab.kinetic[key];
+        if (!st) return;
+        const now = Date.now();
+        const recent = st.samples.filter(s => now - s[0] < 100);
+        st.samples = [];
+        if (recent.length < 2) return;  // doigts arrêtés avant d'être levés : pas d'élan
+        const span = Math.max(16, now - recent[0][0]);
+        const velocity = recent.reduce((a, s) => a + s[1], 0) * 1000 / span;
+        if (Math.abs(velocity) > 80) view.flick(0, velocity * 1.4);
+    }
+    // Sans signal « doigts levés » (ScrollEnd), la fin du geste est déduite d'une courte pause
+    Timer {
+        id: kineticEnd
+        interval: 70
+        onTriggered: if (phoneTab.kineticView) phoneTab.kineticRelease(phoneTab.kineticView.view, phoneTab.kineticView.key)
+    }
+
     // Après un envoi, le téléphone met un instant à confirmer : on recharge un peu plus tard
     function reloadSoon() { reloadTimer.restart(); }
 
@@ -320,12 +362,21 @@ Item {
         // --- Liste des conversations ------------------------------------------------------
         ListView {
             id: threadList
+            flickDeceleration: 1800
+            maximumFlickVelocity: 6000
             visible: !phoneTab.writing
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             spacing: 2
             model: phoneTab.threads
+            MouseArea {
+                parent: threadList
+                anchors.fill: parent
+                z: 10
+                acceptedButtons: Qt.NoButton
+                onWheel: ev => phoneTab.kineticWheel(threadList, "threadList", ev)
+            }
             ScrollBar.vertical: StyledScrollBar {}
 
             delegate: RippleButton {
@@ -440,12 +491,21 @@ Item {
         // --- Messages de la conversation --------------------------------------------------
         ListView {
             id: messageList
+            flickDeceleration: 1800
+            maximumFlickVelocity: 6000
             visible: phoneTab.openThread !== null
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             spacing: 6
             model: phoneTab.messages
+            MouseArea {
+                parent: messageList
+                anchors.fill: parent
+                z: 10
+                acceptedButtons: Qt.NoButton
+                onWheel: ev => phoneTab.kineticWheel(messageList, "messageList", ev)
+            }
             ScrollBar.vertical: StyledScrollBar {}
             onCountChanged: Qt.callLater(() => messageList.positionViewAtEnd())
 
@@ -574,12 +634,21 @@ Item {
         }
         ListView {
             id: contactList
+            flickDeceleration: 1800
+            maximumFlickVelocity: 6000
             visible: phoneTab.composing
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             spacing: 2
             model: phoneTab.composing ? phoneTab.filteredContacts() : []
+            MouseArea {
+                parent: contactList
+                anchors.fill: parent
+                z: 10
+                acceptedButtons: Qt.NoButton
+                onWheel: ev => phoneTab.kineticWheel(contactList, "contactList", ev)
+            }
             ScrollBar.vertical: StyledScrollBar {}
 
             delegate: RippleButton {
