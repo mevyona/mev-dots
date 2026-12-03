@@ -299,6 +299,9 @@ s = s.replace("                right: parent.right\n                rightMargin:
               "                horizontalCenter: parent.horizontalCenter\n")
 open(p, "w", encoding="utf-8").write(s)
 PY
+    # ALT + Tab : la vue d'ensemble suit l'espace sélectionné (config/hypr/scripts/alttab.py)
+    python3 -I "$REPO_DIR/scripts/quickshell-alttab.py" "$qs" \
+        || TODO+=("ALT + Tab : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-alttab.py)")
     if [[ -f "$cfg" ]]; then
         python - "$cfg" <<'PY'
 import json, sys
