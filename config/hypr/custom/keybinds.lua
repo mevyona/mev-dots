@@ -47,3 +47,10 @@ rebind("SUPER + Tab", hl.dsp.exec_cmd("qs -c $qsConfig ipc call search toggle ||
 local altTab = "python3 -I $HOME/.config/hypr/scripts/alttab.py"
 rebind("ALT + Tab", hl.dsp.exec_cmd(altTab .. " next"), { description = "Workspace: Switcher (next)" })
 rebind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(altTab .. " prev"), { description = "Workspace: Switcher (previous)" })
+
+-- Volume : les touches règlent le canal « Média » (son normal) ; les notifications gardent
+-- leur propre volume (config/wireplumber/…/archrice-audio-roles.conf, scripts/volume.sh)
+local volume = "$HOME/.config/hypr/scripts/volume.sh"
+rebind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(volume .. " up"), { locked = true, repeating = true })
+rebind("XF86AudioLowerVolume", hl.dsp.exec_cmd(volume .. " down"), { locked = true, repeating = true })
+rebind("XF86AudioMute", hl.dsp.exec_cmd(volume .. " mute"), { locked = true })

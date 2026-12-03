@@ -266,6 +266,11 @@ install_hypr_config() {
 info "Config Hyprland perso"
 run "Config Hyprland perso" install_hypr_config
 
+# Son normal et son des notifications séparés (canaux « Média » et « Notifications »)
+info "Config WirePlumber"
+run "Config WirePlumber" bash -c 'mkdir -p ~/.config/wireplumber/wireplumber.conf.d \
+    && cp ./config/wireplumber/wireplumber.conf.d/*.conf ~/.config/wireplumber/wireplumber.conf.d/'
+
 info "Police Alfa Slab One"
 run "Police Alfa Slab One" bash -c 'mkdir -p ~/.local/share/fonts \
     && unzip -o -j ./fonts/Alfa_Slab_One.zip AlfaSlabOne-Regular.ttf -d ~/.local/share/fonts \
@@ -310,6 +315,9 @@ PY
     # Barre de gauche (SUPER + A) : onglet Phone, SMS et état du téléphone via KDE Connect
     python3 -I "$REPO_DIR/scripts/quickshell-phone.py" "$qs" \
         || TODO+=("Barre de gauche : l'onglet Phone n'a pas pu s'ajouter (python3 scripts/quickshell-phone.py)")
+    # Son : le volume suit le canal « Média », un son par notification (canal « Notifications »)
+    python3 -I "$REPO_DIR/scripts/quickshell-audio.py" "$qs" \
+        || TODO+=("Son séparé : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-audio.py)")
     if [[ -f "$cfg" ]]; then
         python - "$cfg" <<'PY'
 import json, sys
