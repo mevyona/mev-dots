@@ -185,6 +185,13 @@ Item {
 
     // Après un envoi, le téléphone met un instant à confirmer : on recharge un peu plus tard
     function reloadSoon() { reloadTimer.restart(); }
+    function reloadAll() {
+        phone(["refresh"]);
+        refreshStatus();
+        refreshThreads();
+        loadThread();
+        reloadSoon();
+    }
 
     Process {
         id: statusProc
@@ -346,6 +353,16 @@ Item {
                     enabled: phoneTab.online
                     onClicked: phoneTab.phone(["ring"])
                     StyledToolTip { text: Translation.tr("Ring the phone") }
+                }
+                IconToolbarButton {
+                    // Recharger : redemande les conversations au téléphone, puis tout relit
+                    Layout.fillHeight: false
+                    implicitHeight: 34
+                    implicitWidth: 34
+                    text: "refresh"
+                    enabled: phoneTab.online && !threadsProc.running
+                    onClicked: phoneTab.reloadAll()
+                    StyledToolTip { text: Translation.tr("Reload messages") }
                 }
                 IconToolbarButton {
                     Layout.fillHeight: false

@@ -53,6 +53,14 @@ else:
     text = text.replace(tab_old, tab_new).replace(content_old, content_new).replace(anchor, block + "\n" + anchor)
     action = "ajouté à la barre de gauche"
 
+# Un seul onglet (Phone) : la barre d'onglets du haut ne sert à rien, on la masque
+TABS_OLD = "            visible: tabButtonList.length > 0\n"
+TABS_NEW = "            visible: tabButtonList.length > 1 // ArchRice : masquée s'il n'y a qu'un onglet\n"
+if TABS_NEW not in text:
+    if text.count(TABS_OLD) != 1:
+        fail("barre d'onglets")
+    text = text.replace(TABS_OLD, TABS_NEW)
+
 with open(path, "w", encoding="utf-8") as f:
     f.write(text)
 print("Onglet Phone :", action)

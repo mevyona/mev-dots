@@ -9,7 +9,7 @@
 #   phone.py reply ID TEXTE [FICHIER…]     répondre dans une conversation (images en MMS)
 #   phone.py send NUMÉRO TEXTE [FICHIER…]  nouveau SMS / MMS
 #   phone.py attachment PART UID           image en taille réelle : {"path": …} (cache KDE Connect)
-#   phone.py codes               tâche de fond : code de vérification reçu → notification « Copier »
+#   phone.py codes               tâche de fond : code de vérification reçu → copié + notification
 #   phone.py contacts            contacts synchronisés (JSON)
 #   phone.py recent-images       images récentes de ~/Pictures et ~/Downloads (JSON)
 #   phone.py ring                faire sonner le téléphone
@@ -181,14 +181,28 @@ def cmd_status():
     out(status)
 
 
+def active_conversations(dev_id):
+    try:
+        return json.loads(call(dev_id, CONV, "activeConversations"))["data"][0]
+    except (ValueError, KeyError, IndexError):
+        return []
+
+
 def cmd_threads():
-    dev_id, _, _ = device()
+    dev_id, _, reachable = device()
     if not dev_id:
         return out([])
-    try:
-        convs = json.loads(call(dev_id, CONV, "activeConversations"))["data"][0]
-    except (ValueError, KeyError, IndexError):
-        return out([])
+    convs = active_conversations(dev_id)
+    # Après une reconnexion du téléphone, KDE Connect repart d'une liste vide :
+    # on la redemande au téléphone et on attend qu'elle arrive (8 s au plus)
+    if not convs and reachable:
+        call(dev_id, CONV, "requestAllConversationThreads")
+        deadline = time.monotonic() + 8
+        while not convs and time.monotonic() < deadline:
+            time.sleep(0.5)
+            convs = active_conversations(dev_id)
+        time.sleep(0.5)  # laisse arriver le reste de la liste
+        convs = active_conversations(dev_id) or convs
     names = contacts(dev_id)
     msgs = [message(c["data"], names) for c in convs]
     msgs.sort(key=lambda m: -m["date"])
@@ -383,9 +397,11 @@ def cmd_watch():
 
 
 def notify_code(code, source):
-    """Notification avec bouton « Copier » ; détachée pour ne pas bloquer la surveillance."""
-    script = ('a=$(notify-send -a "Phone" -i smartphone -w -t 120000 '
-              '--action=copy="Copier le code" "Code $1" "$2"); '
+    """Copie le code tout de suite, puis notification avec un bouton pour le recopier
+    (si autre chose a été copié entre-temps) ; détachée pour ne pas bloquer la surveillance."""
+    script = ('printf %s "$1" | wl-copy; '
+              'a=$(notify-send -a "Phone" -i smartphone -w -t 120000 '
+              '--action=copy="Copier à nouveau" "Code $1 copié" "$2"); '
               '[ "$a" = copy ] && printf %s "$1" | wl-copy')
     subprocess.Popen(["bash", "-c", script, "otp", code, source], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -398,8 +414,8 @@ def cmd_codes():
     while True:
         monitor = subprocess.Popen(
             ["busctl", "--user", "--json=short", "monitor",
-             "--match", f"type='signal',interface='{iface}',member='notificationPosted'",
-             "--match", f"type='signal',interface='{iface}',member='notificationUpdated'"],
+             # seulement les nouvelles notifications : une ancienne mise à jour ne recopie rien
+             "--match", f"type='signal',interface='{iface}',member='notificationPosted'"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         for line in monitor.stdout:
             try:
