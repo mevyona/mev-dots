@@ -14,6 +14,9 @@ mkdir -p "$LOCAL"
 
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/archrice-pictures-sync.lock"
 flock -n 9 || exit 0  # une synchro est déjà en cours
+# Le verrou ci-dessus garantit qu'aucune autre synchro ne tourne : un verrou rclone restant
+# vient d'une synchro interrompue (arrêt du PC, coupure réseau…), on peut le retirer
+rm -f "$WORKDIR"/*Pictures*gdrive_Images.lck
 
 args=(bisync "$LOCAL" "$REMOTE"
       --workdir "$WORKDIR"

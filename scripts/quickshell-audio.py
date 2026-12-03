@@ -80,7 +80,8 @@ def patch(rel, edits):
     return path, text
 
 
-# Barre de droite : curseur « Notifications » sous le curseur de volume (qui règle « Média »)
+# Barre de droite : curseur « Notifications » sous le curseur de volume (qui règle « Média ») ;
+# en relâchant un curseur, un petit son d'aperçu est joué sur le canal réglé
 SLIDERS = [
     ("""                    Audio.sink.audio.volume = value
                 }
@@ -89,6 +90,7 @@ SLIDERS = [
 """, """                    Audio.sink.audio.volume = value
                 }
                 StyledToolTip { text: Translation.tr("Media volume") } // ArchRice
+                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]) // ArchRice : aperçu
             }
         }
 
@@ -108,6 +110,7 @@ SLIDERS = [
                     Audio.notificationSink.audio.muted = false
                 }
                 StyledToolTip { text: Translation.tr("Notification volume") }
+                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "--properties", "{ media.role = Notification }", "/usr/share/sounds/freedesktop/stereo/message.oga"]) // ArchRice : aperçu
             }
         }
 """),

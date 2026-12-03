@@ -3,6 +3,7 @@
 # en priorité quand plusieurs sources jouent en même temps (navigateur, Discord…).
 # - services/MprisController.qml : le lecteur actif (barre, contrôles) préfère Spotify s'il joue
 # - modules/ii/mediaControls/MediaControls.qml : n'affiche que ce lecteur actif
+# - modules/ii/bar/BarContent.qml : lecteur à droite des espaces de travail, masqué si rien ne joue
 # Usage : python3 scripts/quickshell-media.py [~/.config/quickshell/ii]
 # Code de sortie 1 si end-4 a changé et qu'un emplacement n'est pas trouvé (rien n'est écrit).
 import os
@@ -28,6 +29,48 @@ EDITS = {
         "                        values: MprisController.activePlayer ? [MprisController.activePlayer]"
         " : root.realPlayers.slice(0, 1)\n",
     )],
+    # Barre du haut : le lecteur quitte le groupe de gauche et s'affiche juste à droite des
+    # espaces de travail, seulement quand quelque chose joue
+    "modules/ii/bar/BarContent.qml": [
+        ("""            Media {
+                visible: root.useShortenedForm < 2
+                Layout.fillWidth: true
+            }
+        }
+""", """            // ArchRice : le lecteur est affiché à droite des espaces de travail
+        }
+"""),
+        ("""        VerticalBarSeparator {
+            visible: Config.options?.bar.borderless
+        }
+
+        MouseArea {
+            id: rightCenterGroup
+""", """        // ArchRice : lecteur multimédia à droite des espaces de travail, masqué si rien ne joue
+        // (après 3 s sans lecture : pas de clignotement entre deux morceaux)
+        BarGroup {
+            id: archriceMediaGroup
+            property bool playing: MprisController.activePlayer?.isPlaying ?? false
+            property bool shown: playing
+            onPlayingChanged: if (playing) shown = true; else archriceMediaHide.restart()
+            visible: shown && root.useShortenedForm < 2
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: root.centerSideModuleWidth
+            Media {
+                Layout.fillWidth: true
+                // (BarGroup n'accepte que des éléments visuels : le minuteur vit ici)
+                Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
+            }
+        }
+
+        VerticalBarSeparator {
+            visible: Config.options?.bar.borderless
+        }
+
+        MouseArea {
+            id: rightCenterGroup
+"""),
+    ],
 }
 
 out = []
@@ -46,4 +89,4 @@ for rel, edits in EDITS.items():
 for path, text in out:
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
-print("Lecteur multimédia : Spotify en priorité, un seul lecteur")
+print("Lecteur multimédia : Spotify en priorité, un seul lecteur, à droite des espaces de travail")
