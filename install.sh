@@ -313,6 +313,7 @@ p = sys.argv[1]; raw = open(p, encoding="utf-8").read(); c = json.loads(raw)
 c.setdefault("policies", {}).update({"ai": 0, "weeb": 0})
 c.setdefault("background", {}).setdefault("widgets", {}).setdefault("clock", {})["styleLocked"] = "digital"
 # Pas d'horloge sur le bureau : seulement sur l'écran de verrouillage
+c["background"]["widgets"]["clock"]["enable"] = True  # sinon plus d'heure non plus sur l'écran de verrouillage
 c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
 # Barre latérale gauche vide : pas de traducteur non plus (raccourcis retirés dans keybinds.lua)
 c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
