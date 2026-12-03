@@ -135,6 +135,7 @@ run "Visual Studio Code (AUR)" paru -S --needed --noconfirm visual-studio-code-b
 # ---------------------------------------------------------------------------
 SOFTWARE=(
     "IntelliJ IDEA Ultimate|aur|intellij-idea-ultimate-edition"
+    "StarUML|aur|staruml"
     "Termius|aur|termius"
     "Node.js + npm|pacman|nodejs npm"
     "Rust (rustup)|pacman|rustup"
