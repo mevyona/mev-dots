@@ -136,6 +136,7 @@ run "Visual Studio Code (AUR)" paru -S --needed --noconfirm visual-studio-code-b
 SOFTWARE=(
     "IntelliJ IDEA Ultimate|aur|intellij-idea-ultimate-edition"
     "StarUML|aur|staruml"
+    "Equibop (Discord + Equicord)|aur|equibop-bin"
     "Termius|aur|termius"
     "Node.js + npm|pacman|nodejs npm"
     "Rust (rustup)|pacman|rustup"
@@ -279,7 +280,8 @@ if [[ "$(getent passwd "$USER" | cut -d: -f7)" != */fish ]]; then
     run "chsh vers fish" chsh -s /usr/bin/fish
 fi
 
-# Quickshell (end-4) : barre de gauche sans chat IA ni anime, notifications en haut au centre
+# Quickshell (end-4) : barre de gauche sans chat IA ni anime, notifications en haut au centre,
+# heure en chiffres sur l'écran de verrouillage
 tweak_quickshell() {
     local qs=~/.config/quickshell/ii popup cfg=~/.config/illogical-impulse/config.json
     popup="$qs/modules/ii/notificationPopup/NotificationPopup.qml"
@@ -302,32 +304,41 @@ PY
 import json, sys
 p = sys.argv[1]; raw = open(p, encoding="utf-8").read(); c = json.loads(raw)
 c.setdefault("policies", {}).update({"ai": 0, "weeb": 0})
+c.setdefault("background", {}).setdefault("widgets", {}).setdefault("clock", {})["styleLocked"] = "digital"
+# Pas d'horloge sur le bureau : seulement sur l'écran de verrouillage
+c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
 open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
 PY
     else
-        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0")
+        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0, background.widgets.clock.styleLocked à \"digital\" et showOnlyWhenLocked à true")
     fi
 }
 info "Réglages Quickshell"
 run "Réglages Quickshell (barre gauche, notifications)" tweak_quickshell
 
-info "Réglages système : GPU hybride et démarrage animé (Plymouth)"
-run "Réglages système (scripts/system-setup.sh)" sudo "$REPO_DIR/scripts/system-setup.sh"
+# Fond d'écran (bureau + écran de verrouillage) : image gardée sur Google Drive, pas dans le dépôt
+WALLPAPER="$HOME/Pictures/wallpaper.jpg"
+WALLPAPER_DRIVE="gdrive:Images/jenna-ortega-amoled-7680x4320-13165.jpg"
+set_wallpaper() {
+    if [[ ! -f "$WALLPAPER" ]] && rclone listremotes 2>/dev/null | grep -qx 'gdrive:'; then
+        mkdir -p "$(dirname "$WALLPAPER")"
+        rclone copyto "$WALLPAPER_DRIVE" "$WALLPAPER" || return 1
+    fi
+    if [[ ! -f "$WALLPAPER" ]]; then
+        TODO+=("Fond d'écran : rclone copyto '$WALLPAPER_DRIVE' $WALLPAPER puis ~/.config/quickshell/ii/scripts/colors/switchwall.sh --image $WALLPAPER")
+        return 0
+    fi
+    ~/.config/quickshell/ii/scripts/colors/switchwall.sh --image "$WALLPAPER"
+}
+info "Fond d'écran"
+run "Fond d'écran" set_wallpaper
 
 # ---------------------------------------------------------------------------
-# 7. Thème SDDM
+# 7. Système : GPU hybride, démarrage animé (Plymouth) et écran de connexion SDDM
+#    (le thème SDDM archrice reprend l'écran de verrouillage Quickshell)
 # ---------------------------------------------------------------------------
-install_sddm_theme() {
-    local script
-    script="$(mktemp)"
-    curl -fsSL https://raw.githubusercontent.com/keyitdev/sddm-astronaut-theme/master/setup.sh -o "$script" \
-        && sh "$script"
-    local rc=$?
-    rm -f "$script"
-    return "$rc"
-}
-info "Thème SDDM astronaut"
-run "Thème SDDM astronaut" install_sddm_theme
+info "Réglages système : GPU hybride, Plymouth, thème SDDM archrice"
+run "Réglages système (scripts/system-setup.sh)" sudo "$REPO_DIR/scripts/system-setup.sh"
 cd "$REPO_DIR" || die "Le dépôt $REPO_DIR a disparu pendant l'installation."
 
 # ---------------------------------------------------------------------------

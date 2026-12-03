@@ -2,6 +2,7 @@
 # ArchRice : réglages système (root)
 #   1. GPU hybride : l'Intel affiche tout, la RTX s'endort quand elle ne sert pas
 #   2. Démarrage et arrêt animés (Plymouth, logo Arch seul), sans les lignes « OK »
+#   3. Écran de connexion SDDM identique à l'écran de verrouillage Quickshell
 # Usage : sudo ./scripts/system-setup.sh
 # Chaque fichier système modifié est d'abord sauvegardé en <fichier>.archrice.bak.
 # Le script peut être relancé sans risque. Un redémarrage est nécessaire ensuite.
@@ -72,9 +73,20 @@ printf '%s\n' "$cmdline" > /etc/kernel/cmdline
 backup /etc/mkinitcpio.d/linux.preset
 sed -i -E 's|--splash [^"]+|--splash /usr/share/plymouth/themes/archrice/splash.bmp|' /etc/mkinitcpio.d/linux.preset
 
+# ---------------------------------------------------------------------------
+# 3. Écran de connexion SDDM (thème archrice)
+# ---------------------------------------------------------------------------
+info "Thème SDDM archrice"
+if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
+    # Non bloquant : un échec ici ne doit pas empêcher la reconstruction de l'UKI
+    "$REPO_DIR/scripts/sddm-theme.sh" "$SUDO_USER" || echo "⚠ Thème SDDM non installé (relance scripts/sddm-theme.sh)"
+else
+    echo "Utilisateur inconnu (lance ce script avec sudo depuis ta session) : thème SDDM ignoré"
+fi
+
 info "Reconstruction de l'image de démarrage (UKI)"
 mkinitcpio -P
 
 echo
-ok "Terminé. Redémarre pour appliquer le GPU hybride et l'animation."
-echo "Fichiers d'origine sauvegardés en *.archrice.bak (mkinitcpio.conf, kernel/cmdline, linux.preset)."
+ok "Terminé. Redémarre pour appliquer le GPU hybride, l'animation et le nouvel écran de connexion."
+echo "Fichiers d'origine sauvegardés en *.archrice.bak (mkinitcpio.conf, kernel/cmdline, linux.preset, sddm.conf)."
