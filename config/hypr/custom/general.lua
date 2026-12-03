@@ -29,6 +29,9 @@ hl.config({
     },
     decoration = {
         rounding = 10,
+        blur = {
+            size = 12, -- end-4 : 10 ; un peu plus de flou derrière les fenêtres transparentes
+        },
     },
     misc = {
         vrr = 1,

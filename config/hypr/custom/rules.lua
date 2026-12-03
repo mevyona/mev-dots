@@ -5,22 +5,22 @@ local function opacity(class, value)
 end
 
 -- Navigateurs
-opacity("^(google-chrome)$", "0.90 0.90")
-opacity("^(helium)$", "0.90 0.90")
-opacity("^(firefox)$", "0.90 0.90")
+opacity("^(google-chrome)$", "0.95 0.95")
+opacity("^(helium)$", "0.95 0.95")
+opacity("^(firefox)$", "0.95 0.95")
 
 -- Dev
-opacity("^([Cc]ode)$", "0.80 0.80")
-opacity("^(code-url-handler)$", "0.80 0.80")
-opacity("^(kitty)$", "0.80 0.80")
+opacity("^([Cc]ode)$", "0.87 0.87")
+opacity("^(code-url-handler)$", "0.87 0.87")
+opacity("^(kitty)$", "0.87 0.87")
 
 -- Applis
-opacity("^(discord)$", "0.80 0.80")
-opacity("^([Ss]potify)$", "0.70 0.70")
-opacity("^([Ss]team)$", "0.70 0.70")
-opacity("^(steamwebhelper)$", "0.70 0.70")
-opacity("^(com.obsproject.Studio)$", "0.80 0.80")
-hl.window_rule({ match = { initial_title = "^(Spotify( Free| Premium)?)$" }, opacity = "0.70 0.70" })
+opacity("^(discord)$", "0.87 0.87")
+opacity("^([Ss]potify)$", "0.80 0.80")
+opacity("^([Ss]team)$", "0.80 0.80")
+opacity("^(steamwebhelper)$", "0.80 0.80")
+opacity("^(com.obsproject.Studio)$", "0.87 0.87")
+hl.window_rule({ match = { initial_title = "^(Spotify( Free| Premium)?)$" }, opacity = "0.80 0.80" })
 
 -- Fenêtres flottantes
 hl.window_rule({ match = { class = "^(vlc)$" }, float = true })
