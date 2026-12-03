@@ -15,6 +15,7 @@
 #   phone.py ring                faire sonner le téléphone
 #   phone.py refresh             redemander les conversations au téléphone
 #   phone.py watch               une ligne « sms » ou « status » à chaque changement
+import base64
 import glob
 import json
 import os
@@ -100,20 +101,47 @@ def find_code(text):
     return best[1] if best else None
 
 
+PHOTO_DIR = os.path.expanduser("~/.cache/archrice-phone/photos")
+PHOTOS = {}  # clé du numéro → photo du contact, rempli par contacts()
+
+
+def save_photo(text, keys):
+    """Extrait la photo (base64) d'une fiche vCard vers le cache ; renvoie son chemin."""
+    m = re.search(r"^PHOTO[^:]*:(.*?)(?=^[A-Z])", text, re.M | re.S)
+    if not m or not keys:
+        return None
+    try:
+        data = base64.b64decode(re.sub(r"\s", "", m.group(1)))
+    except ValueError:
+        return None
+    os.makedirs(PHOTO_DIR, exist_ok=True)
+    dest = os.path.join(PHOTO_DIR, keys[0] + ".jpg")
+    try:
+        if not os.path.isfile(dest) or os.path.getsize(dest) != len(data):
+            with open(dest, "wb") as f:
+                f.write(data)
+    except OSError:
+        return None
+    return dest
+
+
 def contacts(dev_id):
     names = {}
     for vcf in glob.glob(os.path.expanduser(f"~/.local/share/kpeoplevcard/kdeconnect-{dev_id}/*.vcf")):
         try:
-            text = open(vcf, encoding="utf-8", errors="replace").read()
+            text = open(vcf, encoding="utf-8", errors="replace").read().replace("\r\n", "\n")
         except OSError:
             continue
+        text = re.sub(r"\n[ \t]", "", text)  # lignes repliées de la vCard
         fn = re.search(r"^FN[^:]*:(.*)$", text, re.M)
         if not fn:
             continue
-        for tel in re.findall(r"^TEL[^:]*:(.*)$", text, re.M):
-            key = normalize(tel)
-            if key:
-                names[key] = fn.group(1).strip()
+        keys = [k for k in (normalize(t) for t in re.findall(r"^TEL[^:]*:(.*)$", text, re.M)) if k]
+        photo = save_photo(text, keys)
+        for key in keys:
+            names[key] = fn.group(1).strip()
+            if photo:
+                PHOTOS[key] = photo
     return names
 
 
@@ -129,6 +157,7 @@ def message(v, names):
         "code": find_code(v[1]) if v[4] == 1 else None,
         "addresses": addresses,
         "names": [names.get(normalize(a), a) for a in addresses],
+        "photo": PHOTOS.get(normalize(addresses[0])) if len(addresses) == 1 else None,
         # (partID, type MIME, miniature en base64, identifiant)
         "attachments": [{"part": a[0], "mime": a[1], "thumb": a[2], "uid": a[3]} for a in v[9]],
     }
@@ -277,6 +306,7 @@ def cmd_contacts():
     dev_id, _, _ = device()
     if not dev_id:
         return out([])
+    contacts(dev_id)  # remplit PHOTOS
     seen, result = set(), []
     for vcf in glob.glob(os.path.expanduser(f"~/.local/share/kpeoplevcard/kdeconnect-{dev_id}/*.vcf")):
         try:
@@ -288,7 +318,8 @@ def cmd_contacts():
             tel, key = tel.strip(), normalize(tel)
             if fn and key and key not in seen:
                 seen.add(key)
-                result.append({"name": fn.group(1).strip(), "number": tel, "key": key})
+                result.append({"name": fn.group(1).strip(), "number": tel, "key": key,
+                               "photo": PHOTOS.get(key)})
     result.sort(key=lambda c: c["name"].lower())
     out(result)
 

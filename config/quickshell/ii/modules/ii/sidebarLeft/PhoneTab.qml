@@ -348,9 +348,25 @@ Item {
                         color: convItem.modelData.read ? Appearance.colors.colLayer2 : Appearance.colors.colPrimaryContainer
                         StyledText {
                             anchors.centerIn: parent
+                            visible: !convItemPhoto.visible
                             text: phoneTab.initial(phoneTab.title(convItem.modelData))
                             font.weight: Font.Medium
                             color: convItem.modelData.read ? Appearance.colors.colOnLayer2 : Appearance.colors.colOnPrimaryContainer
+                        }
+                        // Photo du contact (fiche synchronisée par KDE Connect), découpée en rond
+                        Image {
+                            id: convItemPhoto
+                            anchors.fill: parent
+                            visible: status === Image.Ready
+                            source: convItem.modelData.photo ? "file://" + encodeURI(convItem.modelData.photo) : ""
+                            sourceSize.width: 72
+                            sourceSize.height: 72
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle { width: 36; height: 36; radius: 18 }
+                            }
                         }
                     }
                     ColumnLayout {
@@ -586,8 +602,24 @@ Item {
                         color: Appearance.colors.colLayer2
                         StyledText {
                             anchors.centerIn: parent
+                            visible: !contactItemPhoto.visible
                             text: phoneTab.initial(contactItem.modelData.name)
                             color: Appearance.colors.colOnLayer2
+                        }
+                        // Photo du contact (fiche synchronisée par KDE Connect), découpée en rond
+                        Image {
+                            id: contactItemPhoto
+                            anchors.fill: parent
+                            visible: status === Image.Ready
+                            source: contactItem.modelData.photo ? "file://" + encodeURI(contactItem.modelData.photo) : ""
+                            sourceSize.width: 64
+                            sourceSize.height: 64
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle { width: 32; height: 32; radius: 16 }
+                            }
                         }
                     }
                     ColumnLayout {
