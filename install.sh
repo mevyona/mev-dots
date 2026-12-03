@@ -203,7 +203,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/keyitdev/sddm-astronaut-th
 # 8. Spotify + Spicetify
 # ---------------------------------------------------------------------------
 info "Spotify + Spicetify"
-paru -S --needed --noconfirm spotify spotify-adblock spicetify-cli
+paru -S --needed --noconfirm spotify spicetify-cli
 
 sudo chmod a+wr /opt/spotify
 sudo chmod a+wr /opt/spotify/Apps -R
