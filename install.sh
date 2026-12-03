@@ -346,6 +346,8 @@ c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
 c["sidebar"].setdefault("quickSliders", {}).update(enable=True, showVolume=True)
 # Notifications affichées 10 s (au lieu de 7)
 c.setdefault("notifications", {})["timeout"] = 10000
+# Nombre de notifications non lues sur la cloche de la barre (badge rouge)
+c.setdefault("bar", {}).setdefault("indicators", {}).setdefault("notifications", {})["showUnreadCount"] = True
 open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
 PY
     else

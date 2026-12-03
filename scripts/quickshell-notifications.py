@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # ArchRice : notifications plus visibles dans Quickshell (end-4) : bulles opaques et plus
 # claires, et un peu plus larges (440 px au lieu de 410).
+# Badge rouge avec le nombre de notifications non lues, sur la cloche de la barre du haut.
 # (la durée d'affichage, 10 s, est réglée dans config.json par install.sh)
 # Usage : python3 scripts/quickshell-notifications.py [~/.config/quickshell/ii]
 # Code de sortie 1 si end-4 a changé et qu'un emplacement n'est pas trouvé (rien n'est écrit).
@@ -21,6 +22,14 @@ EDITS = {
         "        property real notificationPopupWidth: 410\n",
         "        property real notificationPopupWidth: 440 // ArchRice\n",
     )],
+    # Barre du haut : le compteur de non lues d'end-4 (sur la cloche) passe en pastille rouge
+    # (le nombre est activé par bar.indicators.notifications.showUnreadCount dans config.json)
+    "modules/ii/bar/NotificationUnreadCount.qml": [
+        ("        radius: Appearance.rounding.full\n        color: Appearance.colors.colOnLayer0\n",
+         "        radius: Appearance.rounding.full\n        color: \"#e5484d\" // ArchRice : badge rouge\n"),
+        ("            color: Appearance.colors.colLayer0\n            text: Notifications.unread\n",
+         "            color: \"white\" // ArchRice\n            text: Notifications.unread\n"),
+    ],
 }
 
 out = []

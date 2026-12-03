@@ -7,6 +7,7 @@
 #   apparition façon Dynamic Island, survol = panneau du lecteur
 # - modules/ii/mediaControls/MediaControls.qml : panneau centré sous le lecteur, ouvert au survol, animé
 # - GlobalStates.qml : position et survol du lecteur
+# - « Up next » : carte à 10 s de la fin d'un morceau Spotify (config/hypr/scripts/spotify-next.py)
 # Usage : python3 scripts/quickshell-media.py [~/.config/quickshell/ii]
 # Code de sortie 1 si end-4 a changé et qu'un emplacement n'est pas trouvé (rien n'est écrit).
 import os
@@ -17,11 +18,13 @@ root = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/.config/quick
 EDITS = {
     "services/MprisController.qml": [(
         "\tproperty MprisPlayer activePlayer: trackedPlayer ?? Mpris.players.values[0] ?? null;\n",
-        "\t// ArchRice : Spotify en priorité quand il joue, sinon le dernier lecteur actif\n"
+        "\t// ArchRice : Spotify s'il joue, sinon un lecteur qui joue, sinon Spotify même en pause,\n"
+        "\t// sinon le dernier lecteur actif\n"
         "\tfunction isSpotify(player) {\n"
         "\t\treturn `${player?.identity ?? \"\"} ${player?.dbusName ?? \"\"}`.toLowerCase().includes(\"spotify\");\n"
         "\t}\n"
         "\tproperty MprisPlayer activePlayer: root.players.find(p => p.isPlaying && root.isSpotify(p))"
+        " ?? root.players.find(p => p.isPlaying) ?? root.players.find(p => root.isSpotify(p))"
         " ?? trackedPlayer ?? Mpris.players.values[0] ?? null; // ArchRice\n",
     )],
     "modules/ii/mediaControls/MediaControls.qml": [(
@@ -54,7 +57,9 @@ EDITS = {
         // survol = panneau du lecteur, position transmise au panneau (GlobalStates).
         BarGroup {
             id: archriceMediaGroup
-            property bool playing: MprisController.activePlayer?.isPlaying ?? false
+            // affiché si quelque chose joue, ou tant que Spotify est ouvert (même en pause)
+            property bool playing: (MprisController.activePlayer?.isPlaying ?? false)
+                || MprisController.players.some(p => MprisController.isSpotify(p))
             property bool shown: playing
             onPlayingChanged: if (playing) shown = true; else archriceMediaHide.restart()
             property real reveal: shown && root.useShortenedForm < 2 ? 1 : 0
@@ -69,13 +74,14 @@ EDITS = {
             opacity: Math.min(1, reveal * 1.4)
             clip: true
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.centerSideModuleWidth * Math.max(0, reveal)
+            implicitWidth: 280 * Math.max(0, reveal)  // titre coupé avec « … » au-delà
             // centre du lecteur, en coordonnées de la barre (pour placer le panneau dessous)
-            readonly property real centerX: middleSection.x + x + root.centerSideModuleWidth / 2
+            readonly property real centerX: middleSection.x + x + 140
             onCenterXChanged: GlobalStates.archriceMediaCenterX = centerX
             Component.onCompleted: GlobalStates.archriceMediaCenterX = centerX
             Media {
                 Layout.fillWidth: true
+                Layout.maximumWidth: 260
                 // (BarGroup n'accepte que des éléments visuels : minuteur et survol vivent ici)
                 Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
                 HoverHandler { onHoveredChanged: GlobalStates.archriceMediaHovered = hovered }
@@ -168,6 +174,173 @@ EDITS["modules/ii/mediaControls/MediaControls.qml"] += [
      "    }\n"
      "    GlobalShortcut {\n        name: \"mediaControlsToggle\"\n"),
 ]
+
+UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spotify : petite carte en haut à
+    // droite, sans son, avec le prochain titre (file Spotify via config/hypr/scripts/spotify-next.py)
+    // et un rond qui se vide seconde par seconde
+    property real archriceUpNextLeft: 0
+    property string archriceUpNextKey: ""
+    property var archriceUpNext: ({})
+    property bool archriceUpNextShown: false
+    property real archriceUpNextReveal: archriceUpNextShown ? 1 : 0
+    Behavior on archriceUpNextReveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: (MprisController.activePlayer?.isPlaying ?? false) && MprisController.isSpotify(MprisController.activePlayer)
+        onRunningChanged: if (!running) root.archriceUpNextShown = false
+        onTriggered: {
+            const p = MprisController.activePlayer;
+            p.positionChanged();
+            const left = p.length - p.position;
+            root.archriceUpNextLeft = left;
+            const key = `${p.trackTitle}|${p.length}`;
+            if (left > 0 && left <= 10.5 && p.length > 30 && root.archriceUpNextKey !== key) {
+                root.archriceUpNextKey = key;
+                archriceUpNextProc.running = true;
+            }
+            if (left > 11 || left <= 0.2) root.archriceUpNextShown = false;
+        }
+    }
+    Process {
+        id: archriceUpNextProc
+        command: ["python3", "-I", Quickshell.env("HOME") + "/.config/hypr/scripts/spotify-next.py", "next"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.archriceUpNext = JSON.parse(text); } catch (e) { root.archriceUpNext = {}; }
+                root.archriceUpNextShown = !!root.archriceUpNext.title && root.archriceUpNextLeft > 0.5;
+            }
+        }
+    }
+    LazyLoader {
+        active: root.archriceUpNextReveal > 0
+        PanelWindow {
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:upNext"
+            anchors { top: true; right: true }
+            margins { top: Appearance.sizes.barHeight + 8; right: 12 }
+            implicitWidth: 330
+            implicitHeight: 78
+
+            ClippingRectangle {
+                id: upNextCard
+                width: parent.width - 10
+                height: parent.height - 10
+                x: 5 + (1 - root.archriceUpNextReveal) * 40
+                y: 5
+                opacity: root.archriceUpNextReveal
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colBackgroundSurfaceContainer // discret
+                // clic : la carte disparaît
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.archriceUpNextShown = false
+                }
+
+                // pochette sur toute la hauteur, découpée par les coins arrondis de la carte
+                Image {
+                    id: upNextArt
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: height
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    source: root.archriceUpNext.art ?? ""
+                }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    anchors.leftMargin: upNextArt.width + 12
+                    spacing: 10
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        StyledText {
+                            text: Translation.tr("Up next")
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            color: Appearance.colors.colSubtext
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: root.archriceUpNext.title ?? ""
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: root.archriceUpNext.artist ?? ""
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
+                    }
+                    Item {
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        CircularProgress {
+                            anchors.centerIn: parent
+                            implicitSize: 34
+                            lineWidth: 3
+                            value: Math.max(0, Math.min(1, root.archriceUpNextLeft / 10))
+                            animationDuration: 1000
+                            easingType: Easing.Linear
+                        }
+                        StyledText {
+                            anchors.centerIn: parent
+                            text: Math.max(0, Math.ceil(root.archriceUpNextLeft))
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colOnLayer1
+                        }
+                    }
+                }
+            }
+        }
+    }
+'''
+
+EDITS["modules/ii/mediaControls/MediaControls.qml"].append(
+    ("import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Widgets // ArchRice\n"))
+EDITS["modules/ii/mediaControls/MediaControls.qml"].append((
+    "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
+    UPNEXT + "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
+))
+
+# Barre : le groupe horloge (heure, boutons, batterie) prend la largeur de son contenu au lieu
+# d'une largeur fixe de 360 px, pour laisser la place à la météo à droite.
+EDITS["modules/ii/bar/BarContent.qml"].append((
+    "            id: rightCenterGroup\n            anchors.verticalCenter: parent.verticalCenter\n"
+    "            implicitWidth: root.centerSideModuleWidth\n",
+    "            id: rightCenterGroup\n            anchors.verticalCenter: parent.verticalCenter\n"
+    "            implicitWidth: rightCenterGroupContent.implicitWidth + 12 // ArchRice : largeur du contenu\n",
+))
+
+# Barre : la météo rejoint le bloc central (espaces, lecteur, horloge, météo), centré dans la
+# barre ; celle du côté droit est désactivée
+EDITS["modules/ii/bar/BarContent.qml"].append((
+    "            Loader {\n                Layout.leftMargin: 4\n                active: Config.options.bar.weather.enable\n",
+    "            Loader {\n                Layout.leftMargin: 4\n                active: false // ArchRice : météo dans le bloc central\n",
+))
+EDITS["modules/ii/bar/BarContent.qml"].append((
+    "    }\n\n    FocusedScrollMouseArea { // Right side | scroll to change volume\n",
+    "        // ArchRice : météo à la fin du bloc central\n"
+    "        Loader {\n"
+    "            anchors.verticalCenter: parent.verticalCenter\n"
+    "            active: Config.options.bar.weather.enable\n"
+    "            sourceComponent: BarGroup {\n"
+    "                WeatherBar {}\n"
+    "            }\n"
+    "        }\n"
+    "    }\n\n    FocusedScrollMouseArea { // Right side | scroll to change volume\n",
+))
+
+# Barre : groupe RAM/CPU retiré (place pour le lecteur et la météo)
+EDITS["modules/ii/bar/BarContent.qml"].append((
+    "            id: leftCenterGroup\n            anchors.verticalCenter: parent.verticalCenter\n",
+    "            id: leftCenterGroup\n            visible: false // ArchRice : RAM/CPU retirés\n            anchors.verticalCenter: parent.verticalCenter\n",
+))
 
 out = []
 for rel, edits in EDITS.items():
