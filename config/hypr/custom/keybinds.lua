@@ -22,6 +22,15 @@ for i, key in ipairs({ "Left", "Right", "Up", "Down" }) do
     rebind("SUPER + SHIFT + " .. key, hl.dsp.focus({ direction = dir }), { description = "Window: Focus " .. key })
 end
 
+-- SUPER + ALT + flèche : redimensionner la fenêtre active (touche maintenue = continu)
+-- ← / → : plus étroite / plus large, ↑ / ↓ : moins haute / plus haute
+local resizeStep = { Left = { -40, 0 }, Right = { 40, 0 }, Up = { 0, -40 }, Down = { 0, 40 } }
+for _, key in ipairs({ "Left", "Right", "Up", "Down" }) do
+    local d = resizeStep[key]
+    rebind("SUPER + ALT + " .. key, hl.dsp.window.resize({ x = d[1], y = d[2], relative = true }),
+        { repeating = true, description = "Window: Resize " .. key })
+end
+
 -- SUPER + CTRL + ↑/↓ : envoyer la fenêtre active vers l'espace suivant / précédent (end-4 : saut de 5 espaces)
 rebind("CTRL + SUPER + Up", hl.dsp.window.move({ workspace = "r+1" }), { description = "Window: Send to next workspace" })
 rebind("CTRL + SUPER + Down", hl.dsp.window.move({ workspace = "r-1" }), { description = "Window: Send to previous workspace" })
