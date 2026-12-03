@@ -16,6 +16,7 @@ opacity("^(kitty)$", "0.87 0.87")
 
 -- Applis
 opacity("^(discord)$", "0.87 0.87")
+opacity("^(equibop)$", "0.87 0.87")
 opacity("^([Ss]potify)$", "0.80 0.80")
 opacity("^([Ss]team)$", "0.80 0.80")
 opacity("^(steamwebhelper)$", "0.80 0.80")

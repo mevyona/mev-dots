@@ -8,7 +8,7 @@ end
 
 rebind("SUPER + B", hl.dsp.exec_cmd(browser), { description = "App: Browser" })
 rebind("SUPER + C", hl.dsp.exec_cmd("idea"), { description = "App: IntelliJ IDEA" })
-rebind("SUPER + D", hl.dsp.exec_cmd("discord"), { description = "App: Discord" })
+rebind("SUPER + D", hl.dsp.exec_cmd("equibop"), { description = "App: Discord (Equibop)" })
 rebind("SUPER + S", hl.dsp.exec_cmd("spotify"), { description = "App: Spotify" })
 rebind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
 rebind("SUPER + P", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
