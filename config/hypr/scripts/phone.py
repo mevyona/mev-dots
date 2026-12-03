@@ -9,6 +9,7 @@
 #   phone.py reply ID TEXTE [FICHIER…]     répondre dans une conversation (images en MMS)
 #   phone.py send NUMÉRO TEXTE [FICHIER…]  nouveau SMS / MMS
 #   phone.py attachment PART UID           image en taille réelle : {"path": …} (cache KDE Connect)
+#   phone.py codes               tâche de fond : code de vérification reçu → notification « Copier »
 #   phone.py contacts            contacts synchronisés (JSON)
 #   phone.py recent-images       images récentes de ~/Pictures et ~/Downloads (JSON)
 #   phone.py ring                faire sonner le téléphone
@@ -71,6 +72,34 @@ def normalize(number):
     return digits[-9:] if len(digits) >= 9 else digits
 
 
+# --- Codes de vérification (SMS, mails, apps) ------------------------------------------
+KEYWORDS = re.compile(r"(code|v[ée]rification|verify|verification|otp|pin|passcode|mot de passe|password|"
+                      r"confirm|s[ée]curit[ée]|security|connexion|login|sign[- ]?in|authenti|2fa|"
+                      r"identifiant|acc[èe]s|validation|one[- ]time|usage unique)", re.I)
+# 4 à 8 chiffres, éventuellement coupés par une espace ou un tiret (« 123 456 », « 123-456 »),
+# éventuellement préfixés (« G-123456 ») ; pas collés à d'autres chiffres, lettres, € ou %
+CANDIDATE = re.compile(r"(?<![\w€$£,.])(?:[A-Z]{1,3}-)?(\d{3,4}[ -]\d{3,4}|\d{4,8})(?![\w€$£%]|[.,]\d)")
+
+def find_code(text):
+    if not text or not KEYWORDS.search(text):
+        return None
+    best = None
+    for m in CANDIDATE.finditer(text):
+        code = re.sub(r"[ -]", "", m.group(1))
+        if not 4 <= len(code) <= 8:
+            continue
+        # années et numéros courts de désinscription (« STOP au 36111 ») ne sont pas des codes
+        if re.fullmatch(r"(19|20)\d\d", code):
+            continue
+        if re.search(r"stop\W{0,3}(au|to|=)?\W{0,3}$", text[max(0, m.start() - 12):m.start()], re.I):
+            continue
+        kw = [k.start() for k in KEYWORDS.finditer(text)]
+        dist = min(abs(m.start() - k) for k in kw)
+        if best is None or dist < best[0]:
+            best = (dist, code)
+    return best[1] if best else None
+
+
 def contacts(dev_id):
     names = {}
     for vcf in glob.glob(os.path.expanduser(f"~/.local/share/kpeoplevcard/kdeconnect-{dev_id}/*.vcf")):
@@ -97,6 +126,7 @@ def message(v, names):
         "date": v[3],
         "sent": v[4] == 2,  # 1 = reçu, 2 = envoyé
         "read": bool(v[5]),
+        "code": find_code(v[1]) if v[4] == 1 else None,
         "addresses": addresses,
         "names": [names.get(normalize(a), a) for a in addresses],
         # (partID, type MIME, miniature en base64, identifiant)
@@ -321,6 +351,49 @@ def cmd_watch():
             print(kind, flush=True)
 
 
+def notify_code(code, source):
+    """Notification avec bouton « Copier » ; détachée pour ne pas bloquer la surveillance."""
+    script = ('a=$(notify-send -a "Phone" -i smartphone -w -t 120000 '
+              '--action=copy="Copier le code" "Code $1" "$2"); '
+              '[ "$a" = copy ] && printf %s "$1" | wl-copy')
+    subprocess.Popen(["bash", "-c", script, "otp", code, source], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_codes():
+    """Surveille les notifications du téléphone (SMS, mails, apps) et propose de copier les codes."""
+    iface = "org.kde.kdeconnect.device.notifications"
+    seen = {}
+    while True:
+        monitor = subprocess.Popen(
+            ["busctl", "--user", "--json=short", "monitor",
+             "--match", f"type='signal',interface='{iface}',member='notificationPosted'",
+             "--match", f"type='signal',interface='{iface}',member='notificationUpdated'"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        for line in monitor.stdout:
+            try:
+                sig = json.loads(line)
+                notif = sig["path"] + "/" + sig["payload"]["data"][0]
+            except (ValueError, KeyError, IndexError):
+                continue
+            fields = {}
+            for name in ("appName", "title", "text", "ticker"):
+                raw = run("busctl", "--user", "--json=short", "get-property", BUS, notif,
+                          iface + ".notification", name)
+                try:
+                    fields[name] = json.loads(raw)["data"]
+                except (ValueError, KeyError):
+                    fields[name] = ""
+            code = find_code(" ".join(filter(None, (fields["title"], fields["text"]))) or fields["ticker"])
+            now = time.monotonic()
+            if not code or now - seen.get(code, -1e9) < 300:  # une notification mise à jour = même code
+                continue
+            seen[code] = now
+            notify_code(code, " · ".join(filter(None, (fields["appName"], fields["title"]))))
+        monitor.wait()
+        time.sleep(5)  # KDE Connect redémarré : on se réabonne
+
+
 def main():
     args = sys.argv[1:]
     cmd = args[0] if args else ""
@@ -336,6 +409,8 @@ def main():
         cmd_send(args[1], args[2], args[3:])
     elif cmd == "attachment" and len(args) >= 3:
         cmd_attachment(int(args[1]), args[2])
+    elif cmd == "codes":
+        cmd_codes()
     elif cmd == "contacts":
         cmd_contacts()
     elif cmd == "recent-images":

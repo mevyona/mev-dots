@@ -501,6 +501,38 @@ Item {
                             text: msgItem.modelData.body
                             color: msgItem.modelData.sent ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer2
                         }
+                        // Code de vérification détecté par phone.py : un clic le copie
+                        RippleButton {
+                            id: codeButton
+                            visible: !!msgItem.modelData.code
+                            property bool copied: false
+                            implicitHeight: 30
+                            implicitWidth: codeRow.implicitWidth + 20
+                            buttonRadius: Appearance.rounding.full
+                            colBackground: Appearance.colors.colSecondaryContainer
+                            onClicked: {
+                                Quickshell.clipboardText = msgItem.modelData.code;
+                                codeButton.copied = true;
+                                copiedTimer.restart();
+                            }
+                            Timer { id: copiedTimer; interval: 2000; onTriggered: codeButton.copied = false }
+                            contentItem: RowLayout {
+                                id: codeRow
+                                anchors.centerIn: parent
+                                spacing: 6
+                                MaterialSymbol {
+                                    text: codeButton.copied ? "check" : "content_copy"
+                                    iconSize: Appearance.font.pixelSize.normal
+                                    color: Appearance.colors.colOnSecondaryContainer
+                                }
+                                StyledText {
+                                    text: codeButton.copied ? Translation.tr("Copied") : (msgItem.modelData.code ?? "")
+                                    font.weight: Font.Medium
+                                    font.letterSpacing: 1
+                                    color: Appearance.colors.colOnSecondaryContainer
+                                }
+                            }
+                        }
                         StyledText {
                             id: timeLabel
                             Layout.alignment: Qt.AlignRight
