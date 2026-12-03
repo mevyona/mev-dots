@@ -314,10 +314,12 @@ c.setdefault("policies", {}).update({"ai": 0, "weeb": 0})
 c.setdefault("background", {}).setdefault("widgets", {}).setdefault("clock", {})["styleLocked"] = "digital"
 # Pas d'horloge sur le bureau : seulement sur l'écran de verrouillage
 c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
+# Barre latérale gauche vide : pas de traducteur non plus (raccourcis retirés dans keybinds.lua)
+c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
 open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
 PY
     else
-        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0, background.widgets.clock.styleLocked à \"digital\" et showOnlyWhenLocked à true")
+        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0, background.widgets.clock.styleLocked à \"digital\", showOnlyWhenLocked à true et sidebar.translator.enable à false")
     fi
 }
 info "Réglages Quickshell"
