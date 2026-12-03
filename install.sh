@@ -161,6 +161,10 @@ if is_selected "PostgreSQL" && [[ ! -d /var/lib/postgres/data/base ]]; then
     sudo systemctl enable --now postgresql
     ok "PostgreSQL initialisé et démarré"
 fi
+if is_selected "Helium"; then
+    xdg-settings set default-web-browser helium.desktop
+    ok "Helium défini comme navigateur par défaut"
+fi
 if is_selected "Google Drive (rclone)"; then
     warn "Google Drive : lance 'rclone config', crée un remote nommé « gdrive » (type « drive »). Il sera monté dans ~/GoogleDrive."
 fi

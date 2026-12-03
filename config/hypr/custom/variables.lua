@@ -2,5 +2,5 @@
 
 terminal = "kitty -1"
 fileManager = "nautilus"
-browser = "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'google-chrome-stable' 'helium-browser' 'helium' 'firefox'"
+browser = "helium-browser"
 codeEditor = "code"
