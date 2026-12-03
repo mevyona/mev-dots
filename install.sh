@@ -291,35 +291,10 @@ run "Thème SDDM astronaut" install_sddm_theme
 cd "$REPO_DIR" || die "Le dépôt $REPO_DIR a disparu pendant l'installation."
 
 # ---------------------------------------------------------------------------
-# 8. Spotify + Spicetify
+# 8. Spotify
 # ---------------------------------------------------------------------------
-setup_spicetify() {
-    spicetify backup apply \
-        && curl -fsSL https://raw.githubusercontent.com/spicetify/spicetify-marketplace/main/resources/install.sh | sh \
-        && spicetify config custom_apps marketplace \
-        && spicetify config inject_css 1 replace_colors 1 disable_sentry 1 \
-        || return 1
-    if ! spicetify config extensions | grep -q "marketplace.js"; then
-        local current_ext
-        current_ext=$(spicetify config extensions)
-        spicetify config extensions "${current_ext:+$current_ext|}marketplace.js" || return 1
-    fi
-    spicetify apply
-}
-
-info "Spotify + Spicetify"
-if run "Spotify + spicetify-cli (AUR)" paru -S --needed --noconfirm spotify spicetify-cli; then
-    # Spicetify doit pouvoir écrire dans le dossier de Spotify
-    run "Droits sur /opt/spotify" sudo chmod a+wr /opt/spotify \
-        && run "Droits sur /opt/spotify/Apps" sudo chmod -R a+wr /opt/spotify/Apps
-
-    # Spicetify a besoin que Spotify ait été lancé une fois pour créer ses préférences
-    if [[ ! -f ~/.config/spotify/prefs ]]; then
-        TODO+=("Spicetify : lance Spotify une fois, ferme-le, puis relance la section 8 (ou 'spicetify backup apply')")
-    else
-        run "Configuration de Spicetify" setup_spicetify
-    fi
-fi
+info "Spotify"
+run "Spotify (AUR)" paru -S --needed --noconfirm spotify
 
 echo
 ok "Installation terminée ! Redémarre la session Hyprland pour tout appliquer."
