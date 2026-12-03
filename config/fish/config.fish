@@ -1,3 +1,6 @@
+# Binaires installés par l'utilisateur (Claude Code, rtk, cargo...)
+fish_add_path -g ~/.local/bin ~/.cargo/bin
+
 if status is-interactive
     set fish_greeting
 
