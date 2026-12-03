@@ -9,8 +9,8 @@ hl.monitor({
 
 hl.config({
     input = {
-        kb_layout = "fr,us",
-        kb_options = "grp:alt_space_toggle",
+        kb_layout = "us",
+        kb_variant = "intl", -- US international : ' + e = é, ` + a = à, etc.
         numlock_by_default = true,
         repeat_delay = 250,
         repeat_rate = 35,
