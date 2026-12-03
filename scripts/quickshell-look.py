@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ArchRice : ajoute la section « Windows » (transparence et flou des fenêtres Hyprland) à
-# Settings > Quick de Quickshell (end-4).
+# Settings > Quick de Quickshell (end-4), et branche l'interrupteur « Transparency » sur les fenêtres.
 # Le contenu de config/quickshell/ii/modules/settings/WindowLook.qml est inséré dans
 # QuickConfig.qml, juste avant l'encadré d'information, entre deux marqueurs : Quickshell ne
 # charge pas un fichier voisin comme type, et relancer le script met la section à jour.
@@ -40,6 +40,18 @@ else:
         sys.exit(1)
     text = text.replace(anchor, block + anchor)
     action = "ajoutée à Settings > Quick"
+
+# L'interrupteur « Transparency » d'end-4 pilote aussi la transparence des fenêtres :
+# custom/rules.lua lit appearance.transparency.enable, il suffit de recharger Hyprland
+# une fois config.json écrit (end-4 l'écrit 50 ms après le changement).
+SWITCH_OLD = "                Config.options.appearance.transparency.enable = checked;\n"
+SWITCH_NEW = SWITCH_OLD + ("                Quickshell.execDetached([\"bash\", \"-c\", \"sleep 0.5; hyprctl reload\"]);"
+                           " // ArchRice : fenêtres opaques si désactivé\n")
+if SWITCH_NEW not in text:
+    if text.count(SWITCH_OLD) != 1:
+        print("Interrupteur Transparency introuvable dans QuickConfig.qml (end-4 a changé ?)")
+        sys.exit(1)
+    text = text.replace(SWITCH_OLD, SWITCH_NEW)
 
 with open(path, "w", encoding="utf-8") as f:
     f.write(text)

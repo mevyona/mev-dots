@@ -36,3 +36,19 @@ hl.layer_rule({ match = { namespace = "rofi" }, blur = true, ignore_alpha = 0 })
 -- transparentes. Les menus contextuels XWayland restent sans flou, comme chez end-4.
 hl.window_rule({ match = { class = ".*" }, no_blur = false })
 hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
+
+-- Interrupteur « Transparency » de Settings > Quick (appearance.transparency.enable d'end-4) :
+-- désactivé, toutes les fenêtres deviennent opaques (règles ci-dessus et réglages de look.json
+-- ignorés). La page Settings recharge Hyprland après un changement (scripts/quickshell-look.py).
+local transparencyOn = true
+local shellConfig = io.open(os.getenv("HOME") .. "/.config/illogical-impulse/config.json", "r")
+if shellConfig then
+    local block = shellConfig:read("a"):match('"transparency"%s*:%s*(%b{})')
+    shellConfig:close()
+    if block and block:match('"enable"%s*:%s*false') then
+        transparencyOn = false
+    end
+end
+if not transparencyOn then
+    hl.window_rule({ match = { class = ".*" }, opacity = "1.0 override 1.0 override" })
+end
