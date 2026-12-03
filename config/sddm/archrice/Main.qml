@@ -186,13 +186,32 @@ Rectangle {
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: root.fontMain
                 font.pixelSize: 15 * root.s
-                color: config.colText
+                // Texte invisible quand les formes Material sont disponibles (elles le remplacent)
+                color: shapesLoader.status === Loader.Ready ? "transparent" : config.colText
+                selectedTextColor: shapesLoader.status === Loader.Ready ? "transparent" : config.colOnPrimary
+                selectionColor: shapesLoader.status === Loader.Ready ? "transparent" : config.colPrimary
                 placeholderText: root.failed ? "Incorrect password" : "Enter password"
                 placeholderTextColor: root.failed ? config.colError : config.colSubtext
                 background: Item {}
                 onTextEdited: root.failed = false
                 onAccepted: root.tryLogin()
                 Component.onCompleted: forceActiveFocus()
+            }
+
+            // Formes Material à la place des points (PasswordShapes.qml + shapes/ d'end-4)
+            Loader {
+                id: shapesLoader
+                anchors.fill: parent
+                anchors.leftMargin: password.leftPadding
+                anchors.rightMargin: password.rightPadding
+                source: "PasswordShapes.qml"
+                onLoaded: {
+                    item.color = Qt.binding(() => config.colPrimary);
+                    item.settledColor = Qt.binding(() => config.colText);
+                    item.length = Qt.binding(() => password.text.length);
+                    item.cursorPosition = Qt.binding(() => password.cursorPosition);
+                    item.charSize = Qt.binding(() => 20 * root.s);
+                }
             }
         }
 

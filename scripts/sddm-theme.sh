@@ -31,7 +31,19 @@ warn() { printf '\e[33m⚠ %s\e[0m\n' "$*"; }
 ok()   { printf '\e[32m✔ %s\e[0m\n' "$*"; }
 
 install -d -m755 "$DEST"
-install -m644 "$SRC/Main.qml" "$SRC/metadata.desktop" "$DEST/"
+install -m644 "$SRC/Main.qml" "$SRC/PasswordShapes.qml" "$SRC/metadata.desktop" "$DEST/"
+
+# --- Formes Material du mot de passe : bibliothèque d'end-4 (Apache 2.0, licence copiée avec) --
+shapes="$USER_HOME/.config/quickshell/ii/modules/common/widgets/shapes"
+rm -rf "$DEST/shapes"
+if [[ -f "$shapes/ShapeCanvas.qml" && -f "$shapes/material-shapes.js" ]]; then
+    install -d -m755 "$DEST/shapes"
+    cp -r "$shapes/." "$DEST/shapes/"
+    rm -rf "$DEST/shapes/.git" "$DEST/shapes/.gitignore" "$DEST/shapes/"example*.qml
+    chmod -R a+rX,go-w "$DEST/shapes"
+else
+    warn "Bibliothèque de formes d'end-4 introuvable : mot de passe affiché en points"
+fi
 
 # --- Police Google Sans Flex (SDDM ne peut pas lire ~/.local/share/fonts) ---------------
 font="$(find "$USER_HOME/.local/share/fonts/illogical-impulse-google-sans-flex" -maxdepth 1 -iname 'GoogleSansFlex*.ttf' 2>/dev/null | head -n1 || true)"
