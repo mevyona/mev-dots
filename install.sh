@@ -242,6 +242,10 @@ if is_selected "Helium"; then
     run "Helium navigateur par défaut" xdg-settings set default-web-browser helium.desktop \
         && ok "Helium défini comme navigateur par défaut"
 fi
+# Le paquet AUR crée /usr/bin/staruml vers /opt/staruml (minuscules) alors que l'appli est dans /opt/StarUML
+if is_selected "StarUML" && [[ -x /opt/StarUML/staruml ]]; then
+    run "Lien ~/.local/bin/staruml" bash -c 'mkdir -p ~/.local/bin && ln -sfn /opt/StarUML/staruml ~/.local/bin/staruml'
+fi
 if is_selected "Google Drive (rclone)"; then
     TODO+=("Google Drive : 'rclone config', remote « gdrive » (type « drive »), monté dans ~/GoogleDrive")
 fi
