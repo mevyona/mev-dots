@@ -103,6 +103,10 @@ EDITS["GlobalStates.qml"] = [(
 
 # --- Panneau : sous le lecteur, ouverture au survol, animation façon Dynamic Island ---
 EDITS["modules/ii/mediaControls/MediaControls.qml"] += [
+    # la zone sensible à la souris suivait le panneau animé (minuscule au début) et n'était
+    # plus recalculée : la souris « sortait » du panneau. Toute la fenêtre est sensible.
+    ("            mask: Region {\n                item: playerColumnLayout\n            }\n",
+     "            // ArchRice : pas de masque (l'animation le figeait à sa taille de départ)\n"),
     # garde le panneau chargé le temps de l'animation de fermeture
     ("        active: GlobalStates.mediaControlsOpen\n",
      "        active: GlobalStates.mediaControlsOpen || root.archriceClosing // ArchRice\n"),
@@ -152,7 +156,9 @@ EDITS["modules/ii/mediaControls/MediaControls.qml"] += [
      "            if (GlobalStates.archricePopupHovered) archriceHoverClose.stop(); else archriceHoverClose.restart();\n"
      "        }\n"
      "        function onMediaControlsOpenChanged() {\n"
-     "            if (!GlobalStates.mediaControlsOpen) root.archriceClosing = true;\n"
+     # (activé dès l'ouverture : s'il l'était à la fermeture, le chargeur aurait déjà déchargé
+     # puis rechargé le panneau, resté invisible et ouvert)
+     "            if (GlobalStates.mediaControlsOpen) root.archriceClosing = true; // garde le panneau jusqu'à la fin de l'animation de fermeture\n"
      "        }\n"
      "    }\n"
      "    Timer {\n"
