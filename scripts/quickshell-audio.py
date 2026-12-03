@@ -24,11 +24,28 @@ AUDIO = [
      "    readonly property PwNode notificationSink: Pipewire.nodes.values.find(n => n.name === \"archrice.notifications\") ?? null\n"
      "    property PwNode sink: mediaSink ?? Pipewire.defaultAudioSink // ArchRice\n"),
     ("        objects: [sink, source]\n",
-     "        objects: [sink, source, notificationSink] // ArchRice\n"),
+     "        objects: [sink, source, notificationSink, Pipewire.defaultAudioSink] // ArchRice\n"),
     ("            return root.correctType(node, isSink) && node.isStream\n",
      "            return root.correctType(node, isSink) && node.isStream && !(node.name ?? \"\").startsWith(\"archrice.\") // ArchRice\n"),
     ("            return root.correctType(node, isSink) && !node.isStream\n",
      "            return root.correctType(node, isSink) && !node.isStream && !(node.name ?? \"\").startsWith(\"archrice.\") // ArchRice\n"),
+    # Icône selon la sortie réelle : haut-parleurs du PC, écouteurs/casque Bluetooth, enceinte Bluetooth
+    ("    readonly property real hardMaxValue",
+     # (le type « casque » est porté par l'appareil, que Quickshell ne voit pas : il est écrit
+     # par config/hypr/scripts/audio-devices.py dans ~/.local/state/archrice/audio-output.json)
+     "    property string outputKind: \"speakers\" // ArchRice\n"
+     "    FileView { // ArchRice\n"
+     "        path: Quickshell.env(\"HOME\") + \"/.local/state/archrice/audio-output.json\"\n"
+     "        watchChanges: true\n"
+     "        onFileChanged: reload()\n"
+     "        onLoaded: { try { root.outputKind = JSON.parse(text()).kind ?? \"speakers\"; } catch (e) {} }\n"
+     "    }\n"
+     "    function volumeIcon(muted) { // ArchRice\n"
+     "        if (outputKind === \"headphones\") return muted ? \"headset_off\" : \"headphones\";\n"
+     "        if (outputKind === \"bluetooth\") return muted ? \"volume_off\" : \"speaker\";\n"
+     "        return muted ? \"volume_off\" : \"volume_up\";\n"
+     "    }\n"
+     "    readonly property real hardMaxValue"),
     ("    readonly property list<var> outputAppNodes: root.appNodes(true)\n",
      "    readonly property list<var> outputAppNodes: (root.notificationSink ? [root.notificationSink] : []).concat(root.appNodes(true)) // ArchRice\n"),
 ]
@@ -65,19 +82,11 @@ def patch(rel, edits):
 
 # Barre de droite : curseur « Notifications » sous le curseur de volume (qui règle « Média »)
 SLIDERS = [
-    ("""            sourceComponent: QuickSlider {
-                materialSymbol: "volume_up"
-                value: Audio.sink.audio.volume
-                onMoved: {
-                    Audio.sink.audio.volume = value
+    ("""                    Audio.sink.audio.volume = value
                 }
             }
         }
-""", """            sourceComponent: QuickSlider {
-                materialSymbol: "volume_up"
-                value: Audio.sink.audio.volume
-                onMoved: {
-                    Audio.sink.audio.volume = value
+""", """                    Audio.sink.audio.volume = value
                 }
                 StyledToolTip { text: Translation.tr("Media volume") } // ArchRice
             }
@@ -104,8 +113,26 @@ SLIDERS = [
 """),
 ]
 
+SLIDERS.append(("                materialSymbol: \"volume_up\"\n                value: Audio.sink.audio.volume\n",
+                "                materialSymbol: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // ArchRice\n"
+                "                value: Audio.sink.audio.volume\n"))
+ICONS = {
+    "modules/ii/onScreenDisplay/indicators/VolumeIndicator.qml": [(
+        '    icon: Audio.sink?.audio.muted ? "volume_off" : "volume_up"\n',
+        '    icon: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // ArchRice\n')],
+    "modules/common/models/quickToggles/AudioToggle.qml": [(
+        '    icon: Audio.sink?.audio?.muted ? "volume_off" : "volume_up"\n',
+        '    icon: Audio.volumeIcon(Audio.sink?.audio?.muted ?? false) // ArchRice\n')],
+    "modules/ii/bar/BarContent.qml": [(
+        '                        MaterialSymbol {\n                            text: "volume_off"\n',
+        '                        MaterialSymbol {\n                            text: Audio.volumeIcon(true) // ArchRice\n')],
+}
+
+AUDIO.append(("import Quickshell\n", "import Quickshell\nimport Quickshell.Io // ArchRice\n"))
+
 results = [patch("services/Audio.qml", AUDIO), patch("services/Notifications.qml", NOTIF),
            patch("modules/ii/sidebarRight/QuickSliders.qml", SLIDERS)]
+results += [patch(rel, edits) for rel, edits in ICONS.items()]
 for path, text in results:
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)

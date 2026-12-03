@@ -1,0 +1,9 @@
+[Unit]
+Description=ArchRice : synchro ~/Pictures <-> Drive Images (rclone bisync)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/pictures-sync.sh
+Nice=10
+IOSchedulingClass=idle

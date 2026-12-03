@@ -271,6 +271,13 @@ info "Config WirePlumber"
 run "Config WirePlumber" bash -c 'mkdir -p ~/.config/wireplumber/wireplumber.conf.d \
     && cp ./config/wireplumber/wireplumber.conf.d/*.conf ~/.config/wireplumber/wireplumber.conf.d/'
 
+# Images du Drive gardées en local : ~/Pictures <-> gdrive:Images toutes les 2 minutes
+info "Synchro des images (Drive)"
+run "Synchro des images (Drive)" bash -c 'mkdir -p ~/.config/systemd/user \
+    && cp ./config/systemd/user/archrice-pictures-sync.* ~/.config/systemd/user/ \
+    && systemctl --user daemon-reload \
+    && systemctl --user enable --now archrice-pictures-sync.timer'
+
 info "Police Alfa Slab One"
 run "Police Alfa Slab One" bash -c 'mkdir -p ~/.local/share/fonts \
     && unzip -o -j ./fonts/Alfa_Slab_One.zip AlfaSlabOne-Regular.ttf -d ~/.local/share/fonts \
@@ -315,6 +322,12 @@ PY
     # Barre de gauche (SUPER + A) : onglet Phone, SMS et état du téléphone via KDE Connect
     python3 -I "$REPO_DIR/scripts/quickshell-phone.py" "$qs" \
         || TODO+=("Barre de gauche : l'onglet Phone n'a pas pu s'ajouter (python3 scripts/quickshell-phone.py)")
+    # Lecteur multimédia : un seul lecteur, Spotify en priorité quand plusieurs jouent
+    python3 -I "$REPO_DIR/scripts/quickshell-media.py" "$qs" \
+        || TODO+=("Lecteur multimédia : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-media.py)")
+    # Notifications plus visibles (bulles opaques avec contour)
+    python3 -I "$REPO_DIR/scripts/quickshell-notifications.py" "$qs" \
+        || TODO+=("Notifications : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-notifications.py)")
     # Son : le volume suit le canal « Média », un son par notification (canal « Notifications »)
     python3 -I "$REPO_DIR/scripts/quickshell-audio.py" "$qs" \
         || TODO+=("Son séparé : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-audio.py)")
@@ -331,6 +344,8 @@ c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
 c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
 # Barre de droite : curseurs rapides (volume Média et volume des notifications)
 c["sidebar"].setdefault("quickSliders", {}).update(enable=True, showVolume=True)
+# Notifications affichées 10 s (au lieu de 7)
+c.setdefault("notifications", {})["timeout"] = 10000
 open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
 PY
     else
