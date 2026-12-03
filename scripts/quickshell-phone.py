@@ -33,7 +33,8 @@ COMP_RE = r"\n?    // >>> ArchRice : composants de l'onglet Phone\n.*?    // <<<
 with open(path, encoding="utf-8") as f:
     text = f.read()
 
-for imp in ("import qs\n", "import Quickshell\n", "import Quickshell.Io\n"):
+for imp in ("import qs\n", "import qs.services\n", "import Quickshell\n", "import Quickshell.Io\n",
+            "import Quickshell.Wayland\n"):
     if imp not in text:
         text = imp + text
 

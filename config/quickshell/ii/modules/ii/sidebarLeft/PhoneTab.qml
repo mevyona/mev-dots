@@ -8,6 +8,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import qs.services
 import qs
 import qs.modules.common
 import qs.modules.common.widgets
@@ -98,8 +100,22 @@ Item {
         pickProc.running = true;
     }
     function openAttachment(att) {
+        phoneTab.previewGif = att.mime === "image/gif";
         attachProc.command = ["python3", "-I", phoneTab.script, "attachment", String(att.part), att.uid];
         attachProc.running = true;
+    }
+    // Aperçu en grand, par-dessus l'écran (comme Discord) ; Échap ou clic à côté pour fermer
+    property string previewPath: ""
+    property bool previewGif: false
+    function showPreview(path, gif) {
+        phoneTab.previewGif = gif;
+        phoneTab.previewPath = path;
+    }
+    function savePreview() {
+        const dir = Quickshell.env("HOME") + "/Pictures/Phone";
+        const ext = phoneTab.previewGif ? ".gif" : ".jpg";
+        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$1" && cp "$2" "$1/$(date +%Y%m%d-%H%M%S)$3"'
+            + ' && notify-send -a Phone -i image "Image enregistrée" "~/Pictures/Phone"', "save", dir, phoneTab.previewPath, ext]);
     }
     function digits(s) {
         const d = (s || "").replace(/\D/g, "");
@@ -236,7 +252,7 @@ Item {
             onStreamFinished: {
                 try {
                     const p = JSON.parse(text).path;
-                    if (p) Qt.openUrlExternally("file://" + encodeURI(p));
+                    if (p) phoneTab.showPreview(p, phoneTab.previewGif);
                 } catch (e) {}
             }
         }
@@ -269,6 +285,81 @@ Item {
             }
         }
         onRunningChanged: if (!running && phoneTab.active) watchRestart.restart()
+    }
+    Connections {
+        target: GlobalFocusGrab
+        function onDismissed() { phoneTab.previewPath = ""; }
+    }
+    LazyLoader {
+        active: phoneTab.previewPath !== ""
+        PanelWindow {
+            id: previewWindow
+            color: "transparent"
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:phonePreview"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // fait partie du même groupe que la barre : cliquer dedans ne la ferme pas
+            Component.onCompleted: GlobalFocusGrab.addDismissable(previewWindow)
+            Component.onDestruction: GlobalFocusGrab.removeDismissable(previewWindow)
+
+            Rectangle {
+                id: previewBackdrop
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.82)
+                opacity: 0
+                Component.onCompleted: opacity = 1
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                focus: true
+                Keys.onEscapePressed: phoneTab.previewPath = ""
+                MouseArea { anchors.fill: parent; onClicked: phoneTab.previewPath = "" }
+
+                Image {
+                    id: previewStill
+                    anchors.centerIn: parent
+                    visible: !phoneTab.previewGif
+                    width: Math.min(sourceSize.width, parent.width * 0.85)
+                    height: Math.min(sourceSize.height, parent.height * 0.85)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    source: phoneTab.previewGif ? "" : "file://" + encodeURI(phoneTab.previewPath)
+                    MouseArea { anchors.fill: parent }  // clic sur l'image : ne ferme pas
+                }
+                AnimatedImage {
+                    anchors.centerIn: parent
+                    visible: phoneTab.previewGif
+                    width: Math.min(sourceSize.width * 2, parent.width * 0.85)
+                    height: Math.min(sourceSize.height * 2, parent.height * 0.85)
+                    fillMode: Image.PreserveAspectFit
+                    playing: visible
+                    source: phoneTab.previewGif ? "file://" + encodeURI(phoneTab.previewPath) : ""
+                    MouseArea { anchors.fill: parent }
+                }
+                Row {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 24
+                    spacing: 10
+                    IconToolbarButton {
+                        Layout.fillHeight: false
+                        implicitHeight: 40
+                        implicitWidth: 40
+                        text: "download"
+                        onClicked: phoneTab.savePreview()
+                        StyledToolTip { text: Translation.tr("Save to Pictures") }
+                    }
+                    IconToolbarButton {
+                        Layout.fillHeight: false
+                        implicitHeight: 40
+                        implicitWidth: 40
+                        text: "close"
+                        onClicked: phoneTab.previewPath = ""
+                        StyledToolTip { text: Translation.tr("Close (Esc)") }
+                    }
+                }
+            }
+        }
     }
     Timer { id: watchRestart; interval: 5000; onTriggered: watchProc.running = phoneTab.active }
     Timer { id: reloadTimer; interval: 2500; onTriggered: { phoneTab.refreshThreads(); phoneTab.loadThread(); } }
@@ -558,22 +649,54 @@ Item {
                             font.weight: Font.Medium
                             color: Appearance.colors.colPrimary
                         }
-                        // Images : miniature envoyée par le téléphone, clic = image en taille réelle
+                        // Images : miniature envoyée par le téléphone (image fixe) ; les GIF sont
+                        // téléchargés en entier pour s'animer. Clic = aperçu en grand.
                         Repeater {
                             model: msgItem.modelData.attachments
-                            delegate: Image {
+                            delegate: Item {
                                 id: thumb
                                 required property var modelData
+                                readonly property bool isGif: thumb.modelData.mime === "image/gif"
+                                property string fullPath: ""
+                                // proportions du GIF une fois chargé, sinon de la miniature
+                                readonly property real ratio: anim.visible && anim.sourceSize.width > 0
+                                    ? anim.sourceSize.height / anim.sourceSize.width
+                                    : still.status === Image.Ready && still.sourceSize.width > 0
+                                    ? still.sourceSize.height / still.sourceSize.width : 0.75
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: status === Image.Ready && sourceSize.width > 0
-                                    ? Math.min(260, width * sourceSize.height / sourceSize.width) : 120
-                                fillMode: Image.PreserveAspectFit
-                                horizontalAlignment: Image.AlignLeft
-                                asynchronous: true
-                                source: thumb.modelData.thumb ? `data:${thumb.modelData.mime.startsWith("image/") ? "image/jpeg" : thumb.modelData.mime};base64,${thumb.modelData.thumb}` : ""
+                                Layout.preferredHeight: Math.min(260, width * ratio)
+
+                                Image {
+                                    id: still
+                                    anchors.fill: parent
+                                    visible: !anim.visible
+                                    fillMode: Image.PreserveAspectFit
+                                    horizontalAlignment: Image.AlignLeft
+                                    asynchronous: true
+                                    source: thumb.modelData.thumb ? `data:image/png;base64,${thumb.modelData.thumb}` : ""
+                                }
+                                AnimatedImage {
+                                    id: anim
+                                    anchors.fill: parent
+                                    visible: thumb.isGif && status === AnimatedImage.Ready
+                                    fillMode: Image.PreserveAspectFit
+                                    horizontalAlignment: Image.AlignLeft
+                                    asynchronous: true
+                                    playing: visible && phoneTab.active
+                                    source: thumb.isGif && thumb.fullPath ? "file://" + encodeURI(thumb.fullPath) : ""
+                                }
+                                // GIF : fichier complet demandé au téléphone (ou pris dans le cache)
+                                Process {
+                                    running: thumb.isGif && thumb.fullPath === ""
+                                    command: ["python3", "-I", phoneTab.script, "attachment",
+                                              String(thumb.modelData.part), thumb.modelData.uid]
+                                    stdout: StdioCollector {
+                                        onStreamFinished: { try { thumb.fullPath = JSON.parse(text).path ?? ""; } catch (e) {} }
+                                    }
+                                }
                                 MaterialSymbol {
                                     anchors.centerIn: parent
-                                    visible: thumb.status !== Image.Ready
+                                    visible: still.status !== Image.Ready && !anim.visible
                                     text: "image"
                                     iconSize: Appearance.font.pixelSize.huge
                                     color: Appearance.colors.colSubtext
@@ -581,7 +704,8 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: phoneTab.openAttachment(thumb.modelData)
+                                    onClicked: thumb.fullPath ? phoneTab.showPreview(thumb.fullPath, thumb.isGif)
+                                                              : phoneTab.openAttachment(thumb.modelData)
                                 }
                             }
                         }
