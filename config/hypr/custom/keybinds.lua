@@ -14,6 +14,14 @@ rebind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = 
 rebind("SUPER + P", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
 rebind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"), { description = "App: Launcher" })
 
+-- Flèches inversées par rapport à end-4 : SUPER + flèche déplace la fenêtre,
+-- SUPER + SHIFT + flèche change le focus
+for i, key in ipairs({ "Left", "Right", "Up", "Down" }) do
+    local dir = ({ "l", "r", "u", "d" })[i]
+    rebind("SUPER + " .. key, hl.dsp.window.move({ direction = dir }), { description = "Window: Move " .. key })
+    rebind("SUPER + SHIFT + " .. key, hl.dsp.focus({ direction = dir }), { description = "Window: Focus " .. key })
+end
+
 -- SUPER + CTRL + ↑/↓ : envoyer la fenêtre active vers l'espace suivant / précédent (end-4 : saut de 5 espaces)
 rebind("CTRL + SUPER + Up", hl.dsp.window.move({ workspace = "r+1" }), { description = "Window: Send to next workspace" })
 rebind("CTRL + SUPER + Down", hl.dsp.window.move({ workspace = "r-1" }), { description = "Window: Send to previous workspace" })
