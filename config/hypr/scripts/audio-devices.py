@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# ArchRice : volume mémorisé par sortie audio (haut-parleurs, écouteurs Bluetooth, enceinte…).
-# Le volume « Média » (canal archrice.media, voir config/wireplumber/…/archrice-audio-roles.conf)
-# est enregistré pour la sortie active ; quand la sortie change (écouteurs connectés ou
-# déconnectés), le volume enregistré pour la nouvelle sortie est remis.
+# ArchRice : volumes mémorisés par sortie audio (haut-parleurs, écouteurs Bluetooth, enceinte…).
+# Les volumes « Média » et « Notifications » (canaux archrice.media et archrice.notifications,
+# voir config/wireplumber/…/archrice-audio-roles.conf) sont enregistrés pour la sortie active ;
+# quand la sortie change (écouteurs connectés ou déconnectés), les volumes enregistrés pour la
+# nouvelle sortie sont remis.
 # La vraie sortie reste à 100 % : seul le canal Média règle le niveau.
 # Lancé au démarrage de Hyprland (custom/execs.lua). État : ~/.local/state/archrice/volumes.json
 import json
@@ -12,6 +13,7 @@ import subprocess
 import time
 
 MEDIA = "archrice.media"
+NOTIF = "archrice.notifications"
 STATE = os.path.expanduser("~/.local/state/archrice/volumes.json")
 # Type de la sortie active, lu par Quickshell pour l'icône du volume
 OUTPUT = os.path.expanduser("~/.local/state/archrice/audio-output.json")
@@ -39,10 +41,24 @@ def save(volumes):
     os.replace(tmp, STATE)
 
 
-def media_state():
-    vol = re.search(r"(\d+)%", pactl("get-sink-volume", MEDIA))
-    mute = pactl("get-sink-mute", MEDIA).endswith("yes")
+def channel_state(sink):
+    vol = re.search(r"(\d+)%", pactl("get-sink-volume", sink))
+    mute = pactl("get-sink-mute", sink).endswith("yes")
     return (int(vol.group(1)), mute) if vol else None
+
+
+def media_state():
+    """(média, notifications) ; notifications vaut None si le canal n'existe pas."""
+    media = channel_state(MEDIA)
+    return (media, channel_state(NOTIF)) if media else None
+
+
+def entry(state):
+    media, notif = state
+    e = {"volume": media[0], "muted": media[1]}
+    if notif:
+        e["notif_volume"], e["notif_muted"] = notif
+    return e
 
 
 def output():
@@ -88,19 +104,22 @@ def main():
         if new != current:
             # Changement de sortie : on remet le volume connu de la nouvelle sortie
             if current and last_seen:
-                volumes[current] = {"volume": last_seen[0], "muted": last_seen[1]}
+                volumes[current] = entry(last_seen)
             current = new
             write_output(new)
             saved = volumes.get(new) if new else None
             if saved:
                 pactl("set-sink-volume", MEDIA, f"{saved['volume']}%")
                 pactl("set-sink-mute", MEDIA, "1" if saved["muted"] else "0")
-                state = (saved["volume"], saved["muted"])
+                if "notif_volume" in saved:
+                    pactl("set-sink-volume", NOTIF, f"{saved['notif_volume']}%")
+                    pactl("set-sink-mute", NOTIF, "1" if saved["notif_muted"] else "0")
+                state = media_state()
             if new:
                 pactl("set-sink-volume", new, "100%")  # le niveau se règle sur le canal Média
             save(volumes)
         elif current and state != last_seen:
-            volumes[current] = {"volume": state[0], "muted": state[1]}
+            volumes[current] = entry(state)
             save(volumes)
         last_seen = state
 
