@@ -1,6 +1,9 @@
 # Binaires installés par l'utilisateur (Claude Code, rtk, cargo...)
 fish_add_path -g ~/.local/bin ~/.cargo/bin
 
+# Le prompt affiche déjà le virtualenv : empêche activate.fish d'ajouter « (venv) »
+set -gx VIRTUAL_ENV_DISABLE_PROMPT 1
+
 if status is-interactive
     set fish_greeting
 

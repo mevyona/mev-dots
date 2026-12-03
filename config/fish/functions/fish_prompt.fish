@@ -86,50 +86,55 @@ function fish_prompt
     end
     
     echo
+
+    # Partie gauche capturée pour pouvoir mesurer sa largeur
+    set -l left (begin
+        __segment $main_color $bg_main " $arch_symbol " $bg_lighter
     
-    __segment $main_color $bg_main " $arch_symbol " $bg_lighter
+        __segment $user_host_color $bg_main " "(whoami)" " $bg_lighter
     
-    __segment $user_host_color $bg_main " "(whoami)" " $bg_lighter
+        __rounded_segment $path_color $bg_main " $folder_symbol "(prompt_pwd)" " $info_color
     
-    __rounded_segment $path_color $bg_main " $folder_symbol "(prompt_pwd)" " $info_color
-    
-    if command -sq git; and git rev-parse --is-inside-work-tree >/dev/null 2>&1
-        set -l git_branch (git rev-parse --abbrev-ref HEAD 2>/dev/null)
-        set -l git_status (git status --porcelain 2>/dev/null)
-        set -l git_color $success_color
-        set -l git_state ""
+        if command -sq git; and git rev-parse --is-inside-work-tree >/dev/null 2>&1
+            set -l git_branch (git rev-parse --abbrev-ref HEAD 2>/dev/null)
+            set -l git_status (git status --porcelain 2>/dev/null)
+            set -l git_color $success_color
+            set -l git_state ""
         
-        if test -n "$git_status"
-            set git_color $warn_color
-            set -l changes (count $git_status)
-            set git_state "  $changes"
+            if test -n "$git_status"
+                set git_color $warn_color
+                set -l changes (count $git_status)
+                set git_state "  $changes"
+            end
+        
+            set -l ahead_behind (git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)
+            if test $status -eq 0
+                echo $ahead_behind | read behind ahead
+                test $behind -gt 0; and set git_state "$git_state ⇣"
+                test $ahead -gt 0; and set git_state "$git_state ⇡"
+            end
+        
+            __segment $git_color $bg_main " $git_symbol $git_branch $git_state " $secondary_accent
         end
-        
-        set -l ahead_behind (git rev-list --count --left-right @{upstream}...HEAD 2>/dev/null)
-        if test $status -eq 0
-            echo $ahead_behind | read behind ahead
-            test $behind -gt 0; and set git_state "$git_state ⇣"
-            test $ahead -gt 0; and set git_state "$git_state ⇡"
+    
+        if set -q VIRTUAL_ENV
+            __segment $secondary_accent $bg_main " $python_symbol "(basename $VIRTUAL_ENV)" "
         end
-        
-        __segment $git_color $bg_main " $git_symbol $git_branch $git_state " $secondary_accent
-    end
     
-    if set -q VIRTUAL_ENV
-        __segment $secondary_accent $bg_main " $python_symbol "(basename $VIRTUAL_ENV)" "
-    end
-    
+
+        if test -e package.json; and command -sq node
+            set -l node_version (node -v | string replace -r '^v' '')
+            __segment $warn_color $bg_main " $node_symbol $node_version "
+        end
+    end | string collect)
+
     set -l right_prompt ""
     
-    if test $cmd_duration -gt 2000
+    if test -n "$cmd_duration"; and test $cmd_duration -gt 2000
         set -l duration (math $cmd_duration / 1000)
         set right_prompt "$right_prompt$(__right_segment $info_color $bg_main " $time_symbol $duration s ")"
     end
     
-    if test -e package.json; and command -sq node
-        set -l node_version (node -v | string replace -r '^v' '')
-        __segment $warn_color $bg_main " $node_symbol $node_version "
-    end
 
     set -l jobs_count (jobs -p | wc -l)
     if test $jobs_count -gt 0
@@ -142,11 +147,11 @@ function fish_prompt
     
     set right_prompt "$right_prompt$(__right_segment $main_color $bg_main)"
     
-    set -l term_width $COLUMNS
-    set -l prompt_width (string length --visible -- "$right_prompt")
-    set -l padding_width (math "$term_width - $prompt_width")
-    
-    printf "%*s%s\n" $padding_width "" "$right_prompt"
+    set -l left_width (string length --visible -- "$left")
+    set -l right_width (string length --visible -- "$right_prompt")
+    set -l padding_width (math "max(1, $COLUMNS - $left_width - $right_width)")
+
+    printf "%s%*s%s\n" "$left" $padding_width "" "$right_prompt"
     
     if test (id -u) -eq 0
         set_color $error_color
