@@ -13,3 +13,7 @@ rebind("SUPER + S", hl.dsp.exec_cmd("spotify"), { description = "App: Spotify" }
 rebind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
 rebind("SUPER + P", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
 rebind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"), { description = "App: Launcher" })
+
+-- SUPER + CTRL + ↑/↓ : envoyer la fenêtre active vers l'espace précédent / suivant (end-4 : saut de 5 espaces)
+rebind("CTRL + SUPER + Up", hl.dsp.window.move({ workspace = "r-1" }), { description = "Window: Send to previous workspace" })
+rebind("CTRL + SUPER + Down", hl.dsp.window.move({ workspace = "r+1" }), { description = "Window: Send to next workspace" })
