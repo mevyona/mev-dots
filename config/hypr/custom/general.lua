@@ -16,6 +16,9 @@ hl.config({
         repeat_rate = 35,
         touchpad = {
             natural_scroll = true,
+            -- Verrouillage du glisser : pendant un tap-glisser, lever le doigt au bord du pavé ne lâche
+            -- pas l'objet ; on le repose et on continue. 1 = lâché après un court délai, 2 = jusqu'au tap
+            drag_lock = 1,
         },
     },
     general = {
