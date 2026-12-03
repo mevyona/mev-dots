@@ -257,6 +257,7 @@ fi
 install_hypr_config() {
     mkdir -p ~/.config/hypr/custom ~/.config/hypr/scripts \
         && cp ./config/hypr/custom/*.lua ~/.config/hypr/custom/ \
+        && cp -n ./config/hypr/custom/look.json ~/.config/hypr/custom/ \
         && cp -r ./config/hypr/scripts/. ~/.config/hypr/scripts/ \
         && chmod +x ~/.config/hypr/scripts/*.sh \
         && cp ./config/hypr/hyprlock.conf ~/.config/hypr/hyprlock.conf
@@ -302,6 +303,9 @@ PY
     # ALT + Tab : la vue d'ensemble suit l'espace sélectionné (config/hypr/scripts/alttab.py)
     python3 -I "$REPO_DIR/scripts/quickshell-alttab.py" "$qs" \
         || TODO+=("ALT + Tab : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-alttab.py)")
+    # Settings > Quick > Windows : transparence et flou des fenêtres (hypr/custom/look.json)
+    python3 -I "$REPO_DIR/scripts/quickshell-look.py" "$qs" \
+        || TODO+=("Settings : la section Windows n'a pas pu s'ajouter (python3 scripts/quickshell-look.py)")
     if [[ -f "$cfg" ]]; then
         python - "$cfg" <<'PY'
 import json, sys

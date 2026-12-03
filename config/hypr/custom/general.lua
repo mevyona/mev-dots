@@ -29,9 +29,6 @@ hl.config({
     },
     decoration = {
         rounding = 10,
-        blur = {
-            size = 12, -- end-4 : 10 ; un peu plus de flou derrière les fenêtres transparentes
-        },
     },
     misc = {
         vrr = 1,
@@ -40,5 +37,29 @@ hl.config({
     },
     cursor = {
         no_hardware_cursors = true, -- NVIDIA
+    },
+})
+
+-- Transparence et flou des fenêtres : réglables dans Settings > Quick > Windows (Quickshell),
+-- qui les applique en direct et les enregistre dans look.json, relu ici au démarrage.
+-- L'opacité multiplie celle des règles par application (rules.lua).
+local look = { activeOpacity = 1.0, inactiveOpacity = 1.0, blur = true, blurSize = 12, blurPasses = 3 }
+local lookFile = io.open(os.getenv("HOME") .. "/.config/hypr/custom/look.json", "r")
+if lookFile then
+    local text = lookFile:read("a")
+    lookFile:close()
+    for key, value in text:gmatch('"(%w+)"%s*:%s*([%w%.%-]+)') do
+        if type(look[key]) == "boolean" then
+            look[key] = (value == "true")
+        elseif look[key] ~= nil then
+            look[key] = tonumber(value) or look[key]
+        end
+    end
+end
+hl.config({
+    decoration = {
+        active_opacity = look.activeOpacity,
+        inactive_opacity = look.inactiveOpacity,
+        blur = { enabled = look.blur, size = look.blurSize, passes = look.blurPasses },
     },
 })
