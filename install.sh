@@ -329,6 +329,8 @@ c["background"]["widgets"]["clock"]["enable"] = True  # sinon plus d'heure non p
 c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
 # Barre latérale gauche vide : pas de traducteur non plus (raccourcis retirés dans keybinds.lua)
 c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
+# Barre de droite : curseurs rapides (volume Média et volume des notifications)
+c["sidebar"].setdefault("quickSliders", {}).update(enable=True, showVolume=True)
 open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
 PY
     else

@@ -204,7 +204,7 @@ def cmd_threads():
         time.sleep(0.5)  # laisse arriver le reste de la liste
         convs = active_conversations(dev_id) or convs
     names = contacts(dev_id)
-    msgs = [message(c["data"], names) for c in convs]
+    msgs = fill_thread_names([message(c["data"], names) for c in convs])
     msgs.sort(key=lambda m: -m["date"])
     for m in msgs:
         m["body"] = " ".join(m["body"].split())[:160]
@@ -255,7 +255,7 @@ def cmd_thread(thread_id, count=40):
         if done:
             break
     monitor.terminate()
-    out(sorted(msgs.values(), key=lambda m: m["date"])[-count:])
+    out(merge_sent(thread_id, fill_thread_names(sorted(msgs.values(), key=lambda m: m["date"])[-count:])))
 
 
 def file_urls(files):
@@ -279,6 +279,85 @@ def file_urls(files):
     return paths
 
 
+# Android n'enregistre pas toujours les MMS envoyés par KDE Connect : le téléphone ne les
+# renvoie jamais. On garde une trace locale des envois avec images, affichée dans la
+# conversation tant que le téléphone ne fournit pas le message lui-même.
+SENT_LOG = os.path.expanduser("~/.cache/archrice-phone/sent.json")
+SENT_DIR = os.path.expanduser("~/.cache/archrice-phone/sent")
+
+
+def load_sent():
+    try:
+        entries = json.load(open(SENT_LOG, encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    month_ago = time.time() * 1000 - 30 * 86400_000
+    return [e for e in entries if e.get("date", 0) > month_ago]
+
+
+def log_sent(thread_id, number, text, paths):
+    if not paths:
+        return  # SMS texte : le téléphone l'enregistre bien
+    os.makedirs(SENT_DIR, exist_ok=True)
+    now = int(time.time() * 1000)
+    files = []
+    for i, src in enumerate(paths):
+        dest = os.path.join(SENT_DIR, f"{now}-{i}{os.path.splitext(src)[1] or '.jpg'}")
+        try:
+            with open(src, "rb") as fi, open(dest, "wb") as fo:
+                fo.write(fi.read())
+        except OSError:
+            continue
+        files.append({"path": dest, "mime": "image/gif" if dest.lower().endswith(".gif") else "image/jpeg"})
+    entries = load_sent()
+    entries.append({"thread": thread_id, "key": normalize(number) if number else "",
+                    "date": now, "body": text, "files": files})
+    os.makedirs(os.path.dirname(SENT_LOG), exist_ok=True)
+    with open(SENT_LOG, "w", encoding="utf-8") as f:
+        json.dump(entries, f)
+
+
+# Certains MMS arrivent sans adresse : on retient les noms connus de chaque conversation
+THREAD_NAMES = os.path.expanduser("~/.cache/archrice-phone/thread-names.json")
+
+
+def fill_thread_names(msgs):
+    try:
+        known = json.load(open(THREAD_NAMES, encoding="utf-8"))
+    except (OSError, ValueError):
+        known = {}
+    changed = False
+    for m in msgs:
+        key = str(m["thread"])
+        if m["addresses"]:
+            entry = {"addresses": m["addresses"], "names": m["names"], "photo": m.get("photo")}
+            if known.get(key) != entry:
+                known[key], changed = entry, True
+        elif key in known:
+            m.update(known[key])
+    if changed:
+        os.makedirs(os.path.dirname(THREAD_NAMES), exist_ok=True)
+        with open(THREAD_NAMES, "w", encoding="utf-8") as f:
+            json.dump(known, f)
+    return msgs
+
+
+def merge_sent(thread_id, msgs):
+    """Ajoute les envois locaux de cette conversation que le téléphone n'a pas renvoyés."""
+    keys = {normalize(a) for m in msgs for a in m["addresses"]} if msgs and len(msgs[-1]["addresses"]) == 1 else set()
+    for e in load_sent():
+        if e["thread"] != thread_id and not (e["key"] and e["key"] in keys):
+            continue
+        if any(m["sent"] and m["attachments"] and abs(m["date"] - e["date"]) < 600_000 for m in msgs):
+            continue  # le téléphone l'a finalement fourni
+        msgs.append({"thread": thread_id, "body": e["body"], "date": e["date"], "sent": True, "read": True,
+                     "code": None, "addresses": [], "names": [], "photo": None, "local": True,
+                     "attachments": [{"part": -1, "uid": "", "mime": f["mime"], "thumb": "", "local": f["path"]}
+                                     for f in e["files"] if os.path.isfile(f["path"])]})
+    msgs.sort(key=lambda m: m["date"])
+    return msgs
+
+
 def cmd_reply(thread_id, text, files):
     dev_id, _, _ = device()
     urls = file_urls(files)
@@ -288,6 +367,7 @@ def cmd_reply(thread_id, text, files):
             args += ["s", u]
         run("busctl", "--user", "call", BUS, path(dev_id), CONV, "replyToConversation",
             "xsav", str(thread_id), text, *args)
+        log_sent(thread_id, "", text, urls)
 
 
 def cmd_send(number, text, files):
@@ -296,6 +376,7 @@ def cmd_send(number, text, files):
     if dev_id and number.strip() and (text.strip() or urls):
         extra = [arg for u in urls for arg in ("--attachment", u)]
         run("kdeconnect-cli", "-d", dev_id, "--send-sms", text, "--destination", number, *extra, timeout=30)
+        log_sent(None, number, text, urls)
 
 
 def cmd_attachment(part, uid):

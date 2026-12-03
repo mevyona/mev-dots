@@ -3,6 +3,7 @@
 # - services/Audio.qml : le volume (barre, OSD, curseurs) suit le canal « Média » de WirePlumber
 #   (config/wireplumber/wireplumber.conf.d/archrice-audio-roles.conf) ; les canaux virtuels
 #   sont retirés des listes de périphériques ; « Notifications » apparaît dans le mélangeur.
+# - modules/ii/sidebarRight/QuickSliders.qml : curseurs « Média » et « Notifications » à droite
 # - services/Notifications.qml : un son à chaque notification, joué avec le rôle Notification
 #   (donc sur le canal « Notifications »), sauf en Ne pas déranger.
 # Usage : python3 scripts/quickshell-audio.py [~/.config/quickshell/ii]
@@ -14,6 +15,9 @@ root = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/.config/quick
 MARK = "// ArchRice"
 
 AUDIO = [
+    # « prêt » suit le canal réellement réglé (sinon l'indicateur de volume ne s'affiche plus)
+    ("    property bool ready: Pipewire.defaultAudioSink?.ready ?? false\n",
+     "    property bool ready: sink?.ready ?? false // ArchRice\n"),
     ("    property PwNode sink: Pipewire.defaultAudioSink\n",
      "    // ArchRice : canaux « Média » et « Notifications » (WirePlumber), s'ils existent\n"
      "    readonly property PwNode mediaSink: Pipewire.nodes.values.find(n => n.name === \"archrice.media\") ?? null\n"
@@ -59,7 +63,49 @@ def patch(rel, edits):
     return path, text
 
 
-results = [patch("services/Audio.qml", AUDIO), patch("services/Notifications.qml", NOTIF)]
+# Barre de droite : curseur « Notifications » sous le curseur de volume (qui règle « Média »)
+SLIDERS = [
+    ("""            sourceComponent: QuickSlider {
+                materialSymbol: "volume_up"
+                value: Audio.sink.audio.volume
+                onMoved: {
+                    Audio.sink.audio.volume = value
+                }
+            }
+        }
+""", """            sourceComponent: QuickSlider {
+                materialSymbol: "volume_up"
+                value: Audio.sink.audio.volume
+                onMoved: {
+                    Audio.sink.audio.volume = value
+                }
+                StyledToolTip { text: Translation.tr("Media volume") } // ArchRice
+            }
+        }
+
+        // ArchRice : volume des notifications, indépendant du son normal
+        Loader {
+            anchors {
+                left: parent.left
+                right: parent.right
+            }
+            visible: active
+            active: Config.options.sidebar.quickSliders.showVolume && Audio.notificationSink !== null
+            sourceComponent: QuickSlider {
+                materialSymbol: Audio.notificationSink?.audio.muted ? "notifications_off" : "notifications_active"
+                value: Audio.notificationSink?.audio.volume ?? 0
+                onMoved: {
+                    Audio.notificationSink.audio.volume = value
+                    Audio.notificationSink.audio.muted = false
+                }
+                StyledToolTip { text: Translation.tr("Notification volume") }
+            }
+        }
+"""),
+]
+
+results = [patch("services/Audio.qml", AUDIO), patch("services/Notifications.qml", NOTIF),
+           patch("modules/ii/sidebarRight/QuickSliders.qml", SLIDERS)]
 for path, text in results:
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)

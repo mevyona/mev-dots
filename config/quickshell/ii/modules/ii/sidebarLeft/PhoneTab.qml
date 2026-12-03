@@ -657,12 +657,14 @@ Item {
                                 id: thumb
                                 required property var modelData
                                 readonly property bool isGif: thumb.modelData.mime === "image/gif"
-                                property string fullPath: ""
+                                // image envoyée depuis le PC (trace locale) : déjà sur le disque
+                                property string fullPath: thumb.modelData.local ?? ""
                                 // proportions du GIF une fois chargé, sinon de la miniature
-                                readonly property real ratio: anim.visible && anim.sourceSize.width > 0
-                                    ? anim.sourceSize.height / anim.sourceSize.width
-                                    : still.status === Image.Ready && still.sourceSize.width > 0
-                                    ? still.sourceSize.height / still.sourceSize.width : 0.75
+                                // (taille réelle chargée : sourceSize vaut 600×0 quand on la limite)
+                                readonly property real ratio: anim.visible && anim.implicitWidth > 0
+                                    ? anim.implicitHeight / anim.implicitWidth
+                                    : still.status === Image.Ready && still.implicitWidth > 0
+                                    ? still.implicitHeight / still.implicitWidth : 0.75
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Math.min(260, width * ratio)
 
@@ -673,7 +675,9 @@ Item {
                                     fillMode: Image.PreserveAspectFit
                                     horizontalAlignment: Image.AlignLeft
                                     asynchronous: true
-                                    source: thumb.modelData.thumb ? `data:image/png;base64,${thumb.modelData.thumb}` : ""
+                                    sourceSize.width: 600
+                                    source: thumb.modelData.local ? "file://" + encodeURI(thumb.modelData.local)
+                                          : thumb.modelData.thumb ? `data:image/png;base64,${thumb.modelData.thumb}` : ""
                                 }
                                 AnimatedImage {
                                     id: anim
