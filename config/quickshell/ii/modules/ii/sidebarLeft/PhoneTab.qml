@@ -1,7 +1,8 @@
-// ArchRice : onglet « Phone » de la barre de gauche (SUPER + A) : état du téléphone et SMS
+// ArchRice : onglet « Phone » de la barre de gauche (SUPER + A) : état du téléphone et SMS/MMS
 // via KDE Connect. Inséré dans SidebarLeftContent.qml par scripts/quickshell-phone.py.
 // Les données passent par ~/.config/hypr/scripts/phone.py (tout reste sur le réseau local).
-// Seul le contenu à partir de « Item { » est inséré : les imports sont ceux de SidebarLeftContent.
+// Seul le contenu à partir de la ligne « Item { » est inséré : les imports sont ceux de
+// SidebarLeftContent, et Quickshell n'y accepte pas les « component » : pas de composant interne.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,10 +19,15 @@ Item {
     property var status: ({})
     property var threads: []
     property var messages: []
+    property var contacts: []
+    property var recentImages: []
+    property var pendingFiles: []      // images à joindre au prochain envoi
+    property bool pickerOpen: false
     property var openThread: null      // conversation ouverte (dernier message du fil)
     property bool composing: false     // écran « nouveau message »
     property bool loadingThread: false
     readonly property bool online: status.available === true && status.reachable === true
+    readonly property bool writing: openThread !== null || composing
     // La barre peut recréer ses onglets : seul l'onglet réellement affiché, barre ouverte, travaille
     readonly property bool active: SwipeView.view !== null && GlobalStates.sidebarLeftOpen
     onActiveChanged: if (active) { refreshStatus(); refreshThreads(); }
@@ -37,12 +43,87 @@ Item {
         phoneTab.loadingThread = true;
         threadProc.running = true;
     }
+    function resetComposer() {
+        messageField.text = "";
+        phoneTab.pendingFiles = [];
+        phoneTab.pickerOpen = false;
+    }
     function open(conv) {
         phoneTab.composing = false;
         phoneTab.messages = [];
         phoneTab.openThread = conv;
+        resetComposer();
         loadThread();
     }
+    function startCompose() {
+        phoneTab.openThread = null;
+        phoneTab.composing = true;
+        numberField.text = "";
+        resetComposer();
+        if (phoneTab.contacts.length === 0 && !contactsProc.running) contactsProc.running = true;
+        numberField.forceActiveFocus();
+    }
+    function back() {
+        phoneTab.openThread = null;
+        phoneTab.composing = false;
+        phoneTab.messages = [];
+        resetComposer();
+    }
+    function send() {
+        const text = messageField.text;
+        if (!phoneTab.online || (text.trim() === "" && phoneTab.pendingFiles.length === 0)) return;
+        if (phoneTab.composing) {
+            if (numberField.text.trim() === "") return;
+            phone(["send", numberField.text.trim(), text, ...phoneTab.pendingFiles]);
+            phoneTab.composing = false;
+        } else if (phoneTab.openThread) {
+            phone(["reply", String(phoneTab.openThread.thread), text, ...phoneTab.pendingFiles]);
+        }
+        resetComposer();
+        reloadSoon();
+    }
+    function addFile(file) {
+        if (file && !phoneTab.pendingFiles.includes(file)) phoneTab.pendingFiles = [...phoneTab.pendingFiles, file];
+    }
+    function removeFile(file) {
+        phoneTab.pendingFiles = phoneTab.pendingFiles.filter(f => f !== file);
+    }
+    function togglePicker() {
+        phoneTab.pickerOpen = !phoneTab.pickerOpen;
+        if (phoneTab.pickerOpen && !recentProc.running) recentProc.running = true;
+    }
+    function browse() {
+        // La fenêtre de choix passe au-dessus du bureau : on ferme la barre, on la rouvre après
+        GlobalStates.sidebarLeftOpen = false;
+        pickProc.running = true;
+    }
+    function openAttachment(att) {
+        attachProc.command = ["python3", "-I", phoneTab.script, "attachment", String(att.part), att.uid];
+        attachProc.running = true;
+    }
+    function digits(s) {
+        const d = (s || "").replace(/\D/g, "");
+        return d.length >= 9 ? d.slice(-9) : d;
+    }
+    // Contacts filtrés par le champ « numéro » (nom ou chiffres)
+    function filteredContacts() {
+        const q = numberField.text.trim().toLowerCase();
+        if (q === "") return phoneTab.contacts;
+        const qd = q.replace(/\D/g, "");
+        return phoneTab.contacts.filter(c => c.name.toLowerCase().includes(q)
+            || (qd.length > 0 && c.number.replace(/\D/g, "").includes(qd)));
+    }
+    // Contact choisi : sa conversation si elle existe, sinon nouveau message vers son numéro
+    function pickContact(c) {
+        const conv = phoneTab.threads.find(t => t.addresses.length === 1 && digits(t.addresses[0]) === c.key);
+        if (conv) {
+            open(conv);
+        } else {
+            numberField.text = c.number;
+            messageField.forceActiveFocus();
+        }
+    }
+    function fileName(p) { return p.split("/").pop(); }
     function title(conv) {
         return conv ? conv.names.join(", ") : "";
     }
@@ -83,6 +164,43 @@ Item {
             onStreamFinished: {
                 try { phoneTab.messages = JSON.parse(text); } catch (e) {}
                 phoneTab.loadingThread = false;
+            }
+        }
+    }
+    Process {
+        id: contactsProc
+        command: ["python3", "-I", phoneTab.script, "contacts"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { phoneTab.contacts = JSON.parse(text); } catch (e) {} }
+        }
+    }
+    Process {
+        id: recentProc
+        command: ["python3", "-I", phoneTab.script, "recent-images"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { phoneTab.recentImages = JSON.parse(text); } catch (e) {} }
+        }
+    }
+    Process {
+        id: attachProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const p = JSON.parse(text).path;
+                    if (p) Qt.openUrlExternally("file://" + encodeURI(p));
+                } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: pickProc
+        command: ["zenity", "--file-selection", "--multiple", "--separator=\n",
+                  "--title=Images à envoyer", "--file-filter=Images | *.jpg *.jpeg *.png *.gif *.webp *.JPG *.PNG"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                for (const f of text.split("\n")) if (f.trim() !== "") phoneTab.addFile(f.trim());
+                phoneTab.pickerOpen = false;
+                GlobalStates.sidebarLeftOpen = true;
             }
         }
     }
@@ -188,13 +306,12 @@ Item {
                     StyledToolTip { text: Translation.tr("Ring the phone") }
                 }
                 IconToolbarButton {
-                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
                     Layout.fillHeight: false
                     implicitHeight: 34
                     implicitWidth: 34
                     text: "edit_square"
                     enabled: phoneTab.online
-                    onClicked: { phoneTab.openThread = null; phoneTab.composing = true; numberField.forceActiveFocus(); }
+                    onClicked: phoneTab.startCompose()
                     StyledToolTip { text: Translation.tr("New message") }
                 }
             }
@@ -203,7 +320,7 @@ Item {
         // --- Liste des conversations ------------------------------------------------------
         ListView {
             id: threadList
-            visible: !phoneTab.openThread && !phoneTab.composing
+            visible: !phoneTab.writing
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -258,7 +375,9 @@ Item {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             maximumLineCount: 1
-                            text: (convItem.modelData.sent ? Translation.tr("You: ") : "") + convItem.modelData.body
+                            text: (convItem.modelData.sent ? Translation.tr("You: ") : "")
+                                + (convItem.modelData.body !== "" ? convItem.modelData.body
+                                   : (convItem.modelData.attachments > 0 ? "🖼 " + Translation.tr("Image") : ""))
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             font.weight: convItem.modelData.read ? Font.Normal : Font.Medium
                             color: convItem.modelData.read ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
@@ -275,175 +394,340 @@ Item {
             }
         }
 
-        // --- Conversation ouverte ---------------------------------------------------------
-        ColumnLayout {
+        // --- En-tête de la conversation ou du nouveau message -----------------------------
+        RowLayout {
+            visible: phoneTab.writing
+            Layout.fillWidth: true
+            IconToolbarButton {
+                Layout.fillHeight: false
+                implicitHeight: 34
+                implicitWidth: 34
+                text: "arrow_back"
+                onClicked: phoneTab.back()
+            }
+            StyledText {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: phoneTab.composing ? Translation.tr("New message") : phoneTab.title(phoneTab.openThread)
+                font.pixelSize: Appearance.font.pixelSize.normal
+                font.weight: Font.Medium
+                color: Appearance.colors.colOnLayer1
+            }
+            StyledText {
+                visible: phoneTab.loadingThread || attachProc.running
+                text: attachProc.running ? Translation.tr("Opening image…") : Translation.tr("Loading…")
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colSubtext
+            }
+        }
+
+        // --- Messages de la conversation --------------------------------------------------
+        ListView {
+            id: messageList
             visible: phoneTab.openThread !== null
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 8
+            clip: true
+            spacing: 6
+            model: phoneTab.messages
+            ScrollBar.vertical: StyledScrollBar {}
+            onCountChanged: Qt.callLater(() => messageList.positionViewAtEnd())
 
-            RowLayout {
-                Layout.fillWidth: true
-                IconToolbarButton { Layout.fillHeight: false; implicitHeight: 34; implicitWidth: 34; text: "arrow_back"; onClicked: { phoneTab.openThread = null; phoneTab.messages = []; } }
-                StyledText {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: phoneTab.title(phoneTab.openThread)
-                    font.pixelSize: Appearance.font.pixelSize.normal
-                    font.weight: Font.Medium
-                    color: Appearance.colors.colOnLayer1
-                }
-                StyledText {
-                    visible: phoneTab.loadingThread
-                    text: Translation.tr("Loading…")
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
-                }
-            }
+            delegate: Item {
+                id: msgItem
+                required property var modelData
+                readonly property bool hasImages: modelData.attachments.length > 0
+                width: messageList.width
+                implicitHeight: bubble.implicitHeight
 
-            ListView {
-                id: messageList
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: 6
-                model: phoneTab.messages
-                ScrollBar.vertical: StyledScrollBar {}
-                onCountChanged: Qt.callLater(() => messageList.positionViewAtEnd())
+                Rectangle {
+                    id: bubble
+                    anchors.right: msgItem.modelData.sent ? parent.right : undefined
+                    anchors.left: msgItem.modelData.sent ? undefined : parent.left
+                    width: Math.min(Math.max(bubbleText.visible ? bubbleText.implicitWidth : 0,
+                                             msgItem.hasImages ? 200 : 0, timeLabel.implicitWidth) + 24,
+                                    msgItem.width * 0.82)
+                    implicitHeight: bubbleCol.implicitHeight + 14
+                    radius: Appearance.rounding.normal
+                    color: msgItem.modelData.sent ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
 
-                delegate: Item {
-                    id: msgItem
-                    required property var modelData
-                    width: messageList.width
-                    implicitHeight: bubble.implicitHeight
-
-                    Rectangle {
-                        id: bubble
-                        anchors.right: msgItem.modelData.sent ? parent.right : undefined
-                        anchors.left: msgItem.modelData.sent ? undefined : parent.left
-                        width: Math.min(bubbleText.implicitWidth + 24, msgItem.width * 0.82)
-                        implicitHeight: bubbleCol.implicitHeight + 14
-                        radius: Appearance.rounding.normal
-                        color: msgItem.modelData.sent ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
-
-                        ColumnLayout {
-                            id: bubbleCol
-                            anchors.fill: parent
-                            anchors.margins: 7
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 2
-                            StyledText {
-                                visible: !msgItem.modelData.sent && (phoneTab.openThread?.addresses.length ?? 0) > 1
-                                text: msgItem.modelData.names.join(", ")
-                                font.pixelSize: Appearance.font.pixelSize.smallest
-                                font.weight: Font.Medium
-                                color: Appearance.colors.colPrimary
-                            }
-                            StyledText {
-                                id: bubbleText
+                    ColumnLayout {
+                        id: bubbleCol
+                        anchors.fill: parent
+                        anchors.margins: 7
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 4
+                        StyledText {
+                            visible: !msgItem.modelData.sent && (phoneTab.openThread?.addresses.length ?? 0) > 1
+                            text: msgItem.modelData.names.join(", ")
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colPrimary
+                        }
+                        // Images : miniature envoyée par le téléphone, clic = image en taille réelle
+                        Repeater {
+                            model: msgItem.modelData.attachments
+                            delegate: Image {
+                                id: thumb
+                                required property var modelData
                                 Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                textFormat: Text.PlainText
-                                text: msgItem.modelData.body + (msgItem.modelData.attachments ? " 📎" : "")
-                                color: msgItem.modelData.sent ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer2
-                            }
-                            StyledText {
-                                Layout.alignment: Qt.AlignRight
-                                text: phoneTab.timeText(msgItem.modelData.date)
-                                    + (phoneTab.timeText(msgItem.modelData.date).includes(":") ? "" : " " + Qt.formatTime(new Date(msgItem.modelData.date), "hh:mm"))
-                                font.pixelSize: Appearance.font.pixelSize.smallest
-                                color: Appearance.colors.colSubtext
+                                Layout.preferredHeight: status === Image.Ready && sourceSize.width > 0
+                                    ? Math.min(260, width * sourceSize.height / sourceSize.width) : 120
+                                fillMode: Image.PreserveAspectFit
+                                horizontalAlignment: Image.AlignLeft
+                                asynchronous: true
+                                source: thumb.modelData.thumb ? `data:${thumb.modelData.mime.startsWith("image/") ? "image/jpeg" : thumb.modelData.mime};base64,${thumb.modelData.thumb}` : ""
+                                MaterialSymbol {
+                                    anchors.centerIn: parent
+                                    visible: thumb.status !== Image.Ready
+                                    text: "image"
+                                    iconSize: Appearance.font.pixelSize.huge
+                                    color: Appearance.colors.colSubtext
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: phoneTab.openAttachment(thumb.modelData)
+                                }
                             }
                         }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                ToolbarTextField {
-                    Layout.fillHeight: false
-                    colBackground: Appearance.colors.colLayer2
-                    id: replyField
-                    Layout.fillWidth: true
-                    placeholderText: Translation.tr("Message")
-                    enabled: phoneTab.online
-                    onAccepted: sendReply.clicked()
-                }
-                IconToolbarButton {
-                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
-                    Layout.fillHeight: false
-                    implicitHeight: 34
-                    implicitWidth: 34
-                    id: sendReply
-                    text: "send"
-                    enabled: phoneTab.online && replyField.text.trim() !== ""
-                    onClicked: {
-                        if (replyField.text.trim() === "") return;
-                        phoneTab.phone(["reply", String(phoneTab.openThread.thread), replyField.text]);
-                        replyField.text = "";
-                        phoneTab.reloadSoon();
+                        StyledText {
+                            id: bubbleText
+                            visible: msgItem.modelData.body !== ""
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            text: msgItem.modelData.body
+                            color: msgItem.modelData.sent ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer2
+                        }
+                        StyledText {
+                            id: timeLabel
+                            Layout.alignment: Qt.AlignRight
+                            text: phoneTab.timeText(msgItem.modelData.date)
+                                + (phoneTab.timeText(msgItem.modelData.date).includes(":") ? "" : " " + Qt.formatTime(new Date(msgItem.modelData.date), "hh:mm"))
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            color: Appearance.colors.colSubtext
+                        }
                     }
                 }
             }
         }
 
-        // --- Nouveau message --------------------------------------------------------------
-        ColumnLayout {
+        // --- Nouveau message : destinataire et contacts -----------------------------------
+        ToolbarTextField {
+            id: numberField
+            visible: phoneTab.composing
+            Layout.fillWidth: true
+            Layout.fillHeight: false
+            colBackground: Appearance.colors.colLayer2
+            placeholderText: Translation.tr("Name or phone number")
+            inputMethodHints: Qt.ImhNoPredictiveText
+        }
+        ListView {
+            id: contactList
             visible: phoneTab.composing
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 8
+            clip: true
+            spacing: 2
+            model: phoneTab.composing ? phoneTab.filteredContacts() : []
+            ScrollBar.vertical: StyledScrollBar {}
 
-            RowLayout {
-                Layout.fillWidth: true
-                IconToolbarButton { Layout.fillHeight: false; implicitHeight: 34; implicitWidth: 34; text: "arrow_back"; onClicked: phoneTab.composing = false }
-                StyledText {
-                    text: Translation.tr("New message")
-                    font.pixelSize: Appearance.font.pixelSize.normal
-                    font.weight: Font.Medium
-                    color: Appearance.colors.colOnLayer1
-                }
-            }
-            ToolbarTextField {
-                Layout.fillHeight: false
-                colBackground: Appearance.colors.colLayer2
-                id: numberField
-                Layout.fillWidth: true
-                placeholderText: Translation.tr("Phone number")
-                inputMethodHints: Qt.ImhDialableCharactersOnly
-            }
-            Item { Layout.fillHeight: true }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                ToolbarTextField {
-                    Layout.fillHeight: false
-                    colBackground: Appearance.colors.colLayer2
-                    id: newMessageField
-                    Layout.fillWidth: true
-                    placeholderText: Translation.tr("Message")
-                    onAccepted: sendNew.clicked()
-                }
-                IconToolbarButton {
-                    // ToolbarButton remplit la hauteur par défaut : taille fixe ici
-                    Layout.fillHeight: false
-                    implicitHeight: 34
-                    implicitWidth: 34
-                    id: sendNew
-                    text: "send"
-                    enabled: phoneTab.online && numberField.text.trim() !== "" && newMessageField.text.trim() !== ""
-                    onClicked: {
-                        if (!enabled) return;
-                        phoneTab.phone(["send", numberField.text.trim(), newMessageField.text]);
-                        numberField.text = "";
-                        newMessageField.text = "";
-                        phoneTab.composing = false;
-                        phoneTab.reloadSoon();
+            delegate: RippleButton {
+                id: contactItem
+                required property var modelData
+                width: contactList.width
+                implicitHeight: contactRow.implicitHeight + 12
+                buttonRadius: Appearance.rounding.small
+                onClicked: phoneTab.pickContact(modelData)
+
+                contentItem: RowLayout {
+                    id: contactRow
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    spacing: 10
+                    Rectangle {
+                        implicitWidth: 32
+                        implicitHeight: 32
+                        radius: Appearance.rounding.full
+                        color: Appearance.colors.colLayer2
+                        StyledText {
+                            anchors.centerIn: parent
+                            text: phoneTab.initial(contactItem.modelData.name)
+                            color: Appearance.colors.colOnLayer2
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: contactItem.modelData.name
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            text: contactItem.modelData.number
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
                     }
                 }
+            }
+
+            StyledText {
+                anchors.centerIn: parent
+                visible: contactList.count === 0
+                text: phoneTab.contacts.length === 0 ? Translation.tr("Loading contacts…") : Translation.tr("No contact — type a number")
+                color: Appearance.colors.colSubtext
+            }
+        }
+
+        // --- Images à joindre ---------------------------------------------------------------
+        Flow {
+            visible: phoneTab.writing && phoneTab.pendingFiles.length > 0
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: phoneTab.pendingFiles
+                delegate: Rectangle {
+                    id: chip
+                    required property string modelData
+                    width: 64
+                    height: 64
+                    radius: Appearance.rounding.small
+                    color: Appearance.colors.colLayer2
+                    clip: true
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        sourceSize.width: 128
+                        source: "file://" + encodeURI(chip.modelData)
+                    }
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 2
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: Appearance.colors.colLayer1
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: "close"
+                            iconSize: 14
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: phoneTab.removeFile(chip.modelData)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sélecteur : images récentes + « Parcourir… »
+        Rectangle {
+            visible: phoneTab.writing && phoneTab.pickerOpen
+            Layout.fillWidth: true
+            implicitHeight: Math.min(pickerGrid.contentHeight, 200) + 16
+            radius: Appearance.rounding.normal
+            color: Appearance.colors.colLayer2
+
+            GridView {
+                id: pickerGrid
+                anchors.fill: parent
+                anchors.margins: 8
+                clip: true
+                cellWidth: Math.floor(width / 4)
+                cellHeight: cellWidth
+                model: ["__browse__", ...phoneTab.recentImages]
+                delegate: Item {
+                    id: pickItem
+                    required property string modelData
+                    width: pickerGrid.cellWidth
+                    height: pickerGrid.cellHeight
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: Appearance.rounding.small
+                        color: Appearance.colors.colLayer1
+                        clip: true
+                        Image {
+                            visible: pickItem.modelData !== "__browse__"
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: 160
+                            source: pickItem.modelData !== "__browse__" ? "file://" + encodeURI(pickItem.modelData) : ""
+                        }
+                        ColumnLayout {
+                            visible: pickItem.modelData === "__browse__"
+                            anchors.centerIn: parent
+                            spacing: 2
+                            MaterialSymbol {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: "folder_open"
+                                iconSize: Appearance.font.pixelSize.huge
+                                color: Appearance.colors.colOnLayer1
+                            }
+                            StyledText {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Translation.tr("Browse…")
+                                font.pixelSize: Appearance.font.pixelSize.smallest
+                                color: Appearance.colors.colOnLayer1
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (pickItem.modelData === "__browse__") phoneTab.browse();
+                                else { phoneTab.addFile(pickItem.modelData); phoneTab.pickerOpen = false; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- Saisie : joindre une image, message, envoyer ---------------------------------
+        RowLayout {
+            visible: phoneTab.writing
+            Layout.fillWidth: true
+            spacing: 6
+            IconToolbarButton {
+                Layout.fillHeight: false
+                implicitHeight: 34
+                implicitWidth: 34
+                text: "image"
+                toggled: phoneTab.pickerOpen
+                enabled: phoneTab.online
+                onClicked: phoneTab.togglePicker()
+                StyledToolTip { text: Translation.tr("Attach images") }
+            }
+            ToolbarTextField {
+                id: messageField
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                colBackground: Appearance.colors.colLayer2
+                placeholderText: Translation.tr("Message")
+                enabled: phoneTab.online
+                onAccepted: phoneTab.send()
+            }
+            IconToolbarButton {
+                Layout.fillHeight: false
+                implicitHeight: 34
+                implicitWidth: 34
+                text: "send"
+                enabled: phoneTab.online && (messageField.text.trim() !== "" || phoneTab.pendingFiles.length > 0)
+                    && (!phoneTab.composing || numberField.text.trim() !== "")
+                onClicked: phoneTab.send()
+                StyledToolTip { text: Translation.tr("Send") }
             }
         }
     }

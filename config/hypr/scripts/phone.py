@@ -6,8 +6,11 @@
 #   phone.py status              état du téléphone (JSON)
 #   phone.py threads             dernières conversations (JSON)
 #   phone.py thread ID [N]       N derniers messages d'une conversation (JSON)
-#   phone.py reply ID TEXTE      répondre dans une conversation
-#   phone.py send NUMÉRO TEXTE   nouveau SMS
+#   phone.py reply ID TEXTE [FICHIER…]     répondre dans une conversation (images en MMS)
+#   phone.py send NUMÉRO TEXTE [FICHIER…]  nouveau SMS / MMS
+#   phone.py attachment PART UID           image en taille réelle : {"path": …} (cache KDE Connect)
+#   phone.py contacts            contacts synchronisés (JSON)
+#   phone.py recent-images       images récentes de ~/Pictures et ~/Downloads (JSON)
 #   phone.py ring                faire sonner le téléphone
 #   phone.py refresh             redemander les conversations au téléphone
 #   phone.py watch               une ligne « sms » ou « status » à chaque changement
@@ -96,7 +99,8 @@ def message(v, names):
         "read": bool(v[5]),
         "addresses": addresses,
         "names": [names.get(normalize(a), a) for a in addresses],
-        "attachments": len(v[9]),
+        # (partID, type MIME, miniature en base64, identifiant)
+        "attachments": [{"part": a[0], "mime": a[1], "thumb": a[2], "uid": a[3]} for a in v[9]],
     }
 
 
@@ -131,6 +135,7 @@ def cmd_threads():
     msgs.sort(key=lambda m: -m["date"])
     for m in msgs:
         m["body"] = " ".join(m["body"].split())[:160]
+        m["attachments"] = len(m["attachments"])  # pas de miniatures dans la liste
     out(msgs[:80])
 
 
@@ -180,16 +185,101 @@ def cmd_thread(thread_id, count=40):
     out(sorted(msgs.values(), key=lambda m: m["date"])[-count:])
 
 
-def cmd_reply(thread_id, text):
-    dev_id, _, _ = device()
-    if dev_id and text.strip():
-        call(dev_id, CONV, "replyToConversation", "xsav", thread_id, text, 0)
+def file_urls(files):
+    return ["file://" + os.path.abspath(os.path.expanduser(f)) for f in files if os.path.isfile(os.path.expanduser(f))]
 
 
-def cmd_send(number, text):
+def cmd_reply(thread_id, text, files):
     dev_id, _, _ = device()
-    if dev_id and number.strip() and text.strip():
-        run("kdeconnect-cli", "-d", dev_id, "--send-sms", text, "--destination", number)
+    urls = file_urls(files)
+    if dev_id and (text.strip() or urls):
+        args = [str(len(urls))]
+        for u in urls:
+            args += ["s", u]
+        run("busctl", "--user", "call", BUS, path(dev_id), CONV, "replyToConversation",
+            "xsav", str(thread_id), text, *args)
+
+
+def cmd_send(number, text, files):
+    dev_id, _, _ = device()
+    urls = file_urls(files)
+    if dev_id and number.strip() and (text.strip() or urls):
+        extra = ["--attachment", " ".join(urls)] if urls else []
+        run("kdeconnect-cli", "-d", dev_id, "--send-sms", text, "--destination", number, *extra, timeout=30)
+
+
+def cmd_attachment(part, uid):
+    """Image en taille réelle : déjà dans le cache de KDE Connect, sinon demandée au téléphone."""
+    dev_id, name, _ = device()
+    if not dev_id:
+        return out({})
+    cached = os.path.expanduser(f"~/.cache/kdeconnect.daemon/{name}/{uid}")
+    if os.path.isfile(cached) and os.path.getsize(cached) > 0:
+        return out({"path": cached})
+    monitor = subprocess.Popen(
+        ["busctl", "--user", "--json=short", "monitor",
+         "--match", f"type='signal',interface='{CONV}',member='attachmentReceived'"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    time.sleep(0.3)
+    call(dev_id, CONV, "requestAttachmentFile", "xs", part, uid)
+    fd, buf, deadline, found = monitor.stdout.fileno(), b"", time.monotonic() + 30, None
+    while time.monotonic() < deadline and not found:
+        ready, _, _ = select.select([fd], [], [], 0.2)
+        if not ready:
+            continue
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            break
+        buf += chunk
+        *raw_lines, buf = buf.split(b"\n")
+        for line in raw_lines:
+            try:
+                data = json.loads(line).get("payload", {}).get("data", [])
+            except ValueError:
+                continue
+            if len(data) == 2 and data[1] == uid:
+                found = data[0]
+    monitor.terminate()
+    out({"path": found} if found else {})
+
+
+def cmd_contacts():
+    dev_id, _, _ = device()
+    if not dev_id:
+        return out([])
+    seen, result = set(), []
+    for vcf in glob.glob(os.path.expanduser(f"~/.local/share/kpeoplevcard/kdeconnect-{dev_id}/*.vcf")):
+        try:
+            text = open(vcf, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        fn = re.search(r"^FN[^:]*:(.*)$", text, re.M)
+        for tel in re.findall(r"^TEL[^:]*:(.*)$", text, re.M):
+            tel, key = tel.strip(), normalize(tel)
+            if fn and key and key not in seen:
+                seen.add(key)
+                result.append({"name": fn.group(1).strip(), "number": tel, "key": key})
+    result.sort(key=lambda c: c["name"].lower())
+    out(result)
+
+
+def cmd_recent_images(limit=40):
+    roots = [os.path.expanduser(d) for d in ("~/Pictures", "~/Downloads", "~/Images", "~/Téléchargements")]
+    files = []
+    for root in roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+            if dirpath.count(os.sep) - root.count(os.sep) > 2:
+                dirnames[:] = []
+            for f in filenames:
+                if f.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".webp")):
+                    full = os.path.join(dirpath, f)
+                    try:
+                        files.append((os.path.getmtime(full), full))
+                    except OSError:
+                        pass
+    files.sort(reverse=True)
+    out([f for _, f in files[:limit]])
 
 
 def cmd_ring():
@@ -241,9 +331,15 @@ def main():
     elif cmd == "thread" and len(args) >= 2:
         cmd_thread(int(args[1]), int(args[2]) if len(args) > 2 else 40)
     elif cmd == "reply" and len(args) >= 3:
-        cmd_reply(int(args[1]), args[2])
+        cmd_reply(int(args[1]), args[2], args[3:])
     elif cmd == "send" and len(args) >= 3:
-        cmd_send(args[1], args[2])
+        cmd_send(args[1], args[2], args[3:])
+    elif cmd == "attachment" and len(args) >= 3:
+        cmd_attachment(int(args[1]), args[2])
+    elif cmd == "contacts":
+        cmd_contacts()
+    elif cmd == "recent-images":
+        cmd_recent_images()
     elif cmd == "ring":
         cmd_ring()
     elif cmd == "refresh":
