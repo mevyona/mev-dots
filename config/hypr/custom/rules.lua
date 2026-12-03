@@ -30,3 +30,9 @@ hl.window_rule({ match = { class = "^(kitty)$", title = "^(b?top|htop)$" }, floa
 
 -- Flou sous rofi
 hl.layer_rule({ match = { namespace = "rofi" }, blur = true, ignore_alpha = 0 })
+
+-- end-4 désactive le flou de toutes les fenêtres (hyprland/rules.lua) : on le réactive pour
+-- que les réglages de flou (Settings > Quick > Windows) s'appliquent derrière les fenêtres
+-- transparentes. Les menus contextuels XWayland restent sans flou, comme chez end-4.
+hl.window_rule({ match = { class = ".*" }, no_blur = false })
+hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
