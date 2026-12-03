@@ -259,7 +259,24 @@ def cmd_thread(thread_id, count=40):
 
 
 def file_urls(files):
-    return ["file://" + os.path.abspath(os.path.expanduser(f)) for f in files if os.path.isfile(os.path.expanduser(f))]
+    """Images prêtes pour un MMS : KDE Connect veut des chemins simples (pas « file:// »),
+    et les opérateurs limitent un MMS à ~1 Mo : photos réduites à 1920 px en JPEG.
+    Les GIF partent tels quels (animation conservée)."""
+    out_dir = os.path.expanduser("~/.cache/archrice-phone/outgoing")
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for f in files:
+        src = os.path.abspath(os.path.expanduser(f))
+        if not os.path.isfile(src):
+            continue
+        if src.lower().endswith(".gif") or os.path.getsize(src) < 300_000:
+            paths.append(src)
+            continue
+        dest = os.path.join(out_dir, os.path.splitext(os.path.basename(src))[0] + ".jpg")
+        result = subprocess.run(["magick", src, "-auto-orient", "-resize", "1920x1920>", "-strip",
+                                 "-quality", "85", dest], capture_output=True, timeout=60)
+        paths.append(dest if result.returncode == 0 and os.path.isfile(dest) else src)
+    return paths
 
 
 def cmd_reply(thread_id, text, files):
@@ -277,7 +294,7 @@ def cmd_send(number, text, files):
     dev_id, _, _ = device()
     urls = file_urls(files)
     if dev_id and number.strip() and (text.strip() or urls):
-        extra = ["--attachment", " ".join(urls)] if urls else []
+        extra = [arg for u in urls for arg in ("--attachment", u)]
         run("kdeconnect-cli", "-d", dev_id, "--send-sms", text, "--destination", number, *extra, timeout=30)
 
 
