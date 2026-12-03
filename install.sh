@@ -311,6 +311,9 @@ PY
 info "Réglages Quickshell"
 run "Réglages Quickshell (barre gauche, notifications)" tweak_quickshell
 
+info "Réglages système : GPU hybride et démarrage animé (Plymouth)"
+run "Réglages système (scripts/system-setup.sh)" sudo "$REPO_DIR/scripts/system-setup.sh"
+
 # ---------------------------------------------------------------------------
 # 7. Thème SDDM
 # ---------------------------------------------------------------------------

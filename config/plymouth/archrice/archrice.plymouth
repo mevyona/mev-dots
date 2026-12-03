@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ArchRice
+Description=Logo Arch seul qui respire, au démarrage et à l'arrêt
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/archrice
+ScriptFile=/usr/share/plymouth/themes/archrice/archrice.script
