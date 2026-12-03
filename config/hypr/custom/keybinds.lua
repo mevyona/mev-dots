@@ -17,3 +17,45 @@ rebind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"), { description = "App
 -- SUPER + CTRL + ↑/↓ : envoyer la fenêtre active vers l'espace suivant / précédent (end-4 : saut de 5 espaces)
 rebind("CTRL + SUPER + Up", hl.dsp.window.move({ workspace = "r+1" }), { description = "Window: Send to next workspace" })
 rebind("CTRL + SUPER + Down", hl.dsp.window.move({ workspace = "r-1" }), { description = "Window: Send to previous workspace" })
+
+-- SUPER seul ne fait plus rien : la recherche Quickshell (ancien menu de SUPER) passe sur SUPER + Tab
+hl.unbind("SUPER + SUPER_L")
+hl.unbind("SUPER + SUPER_R")
+rebind("SUPER + Tab", hl.dsp.exec_cmd("qs -c $qsConfig ipc call search toggle || pkill fuzzel || fuzzel"), { description = "Shell: Toggle search" })
+
+-- ALT + Tab façon Windows, mais sur les espaces : ALT maintenu ouvre la vue d'ensemble (même menu
+-- que SUPER + Tab), chaque Tab passe à l'espace occupé suivant (SHIFT + Tab : précédent), et relâcher
+-- ALT ferme la vue sur l'espace choisi. Échap quitte aussi, pour ne jamais rester bloqué dans le sous-mode.
+local overviewOpen = hl.dsp.exec_cmd("qs -c $qsConfig ipc call search open")
+local overviewClose = hl.dsp.exec_cmd("qs -c $qsConfig ipc call search close")
+
+local function altTabStep(direction)
+    return function()
+        hl.dispatch(hl.dsp.focus({ workspace = direction }))
+    end
+end
+
+local function altTabEnd()
+    hl.dispatch(overviewClose)
+    hl.dispatch(hl.dsp.submap("reset"))
+end
+
+local function altTabStart(direction)
+    return function()
+        hl.dispatch(overviewOpen)
+        hl.dispatch(hl.dsp.focus({ workspace = direction }))
+        hl.dispatch(hl.dsp.submap("alttab"))
+    end
+end
+
+rebind("ALT + Tab", altTabStart("e+1"), { description = "Workspace: Switcher (next)" })
+rebind("ALT + SHIFT + Tab", altTabStart("e-1"), { description = "Workspace: Switcher (previous)" })
+
+-- Défini après les rebind : hl.unbind("ALT + Tab") retirerait aussi le bind du sous-mode
+hl.define_submap("alttab", function()
+    hl.bind("ALT + Tab", altTabStep("e+1"))
+    hl.bind("ALT + SHIFT + Tab", altTabStep("e-1"))
+    hl.bind("ALT + ALT_L", altTabEnd, { release = true })
+    hl.bind("ALT + ALT_R", altTabEnd, { release = true })
+    hl.bind("Escape", altTabEnd)
+end)
