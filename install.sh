@@ -137,6 +137,7 @@ SOFTWARE=(
     "IntelliJ IDEA Ultimate|aur|intellij-idea-ultimate-edition"
     "StarUML|aur|staruml"
     "Equibop (Discord + Equicord)|aur|equibop-bin"
+    "KDE Connect (SMS et téléphone dans SUPER + A)|pacman|kdeconnect"
     "Termius|aur|termius"
     "Node.js + npm|pacman|nodejs npm"
     "Rust (rustup)|pacman|rustup"
@@ -306,6 +307,9 @@ PY
     # Settings > Quick > Windows : transparence et flou des fenêtres (hypr/custom/look.json)
     python3 -I "$REPO_DIR/scripts/quickshell-look.py" "$qs" \
         || TODO+=("Settings : la section Windows n'a pas pu s'ajouter (python3 scripts/quickshell-look.py)")
+    # Barre de gauche (SUPER + A) : onglet Phone, SMS et état du téléphone via KDE Connect
+    python3 -I "$REPO_DIR/scripts/quickshell-phone.py" "$qs" \
+        || TODO+=("Barre de gauche : l'onglet Phone n'a pas pu s'ajouter (python3 scripts/quickshell-phone.py)")
     if [[ -f "$cfg" ]]; then
         python - "$cfg" <<'PY'
 import json, sys

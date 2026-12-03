@@ -35,11 +35,6 @@ end
 rebind("CTRL + SUPER + Up", hl.dsp.window.move({ workspace = "r+1" }), { description = "Window: Send to next workspace" })
 rebind("CTRL + SUPER + Down", hl.dsp.window.move({ workspace = "r-1" }), { description = "Window: Send to previous workspace" })
 
--- Barre latérale gauche vide (IA, anime et traducteur désactivés) : plus de raccourci pour l'ouvrir
-hl.unbind("SUPER + A")
-hl.unbind("SUPER + ALT + A")
-hl.unbind("SUPER + O")
-
 -- SUPER seul ne fait plus rien : la recherche Quickshell (ancien menu de SUPER) passe sur SUPER + Tab
 hl.unbind("SUPER + SUPER_L")
 hl.unbind("SUPER + SUPER_R")
