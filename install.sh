@@ -266,6 +266,10 @@ install_hypr_config() {
 info "Config Hyprland perso"
 run "Config Hyprland perso" install_hypr_config
 
+# Dossiers ouverts avec Nautilus (« Ouvrir le dossier » des navigateurs passe par xdg-open ;
+# sans ça, kitty-open.desktop de kitty les prenait)
+xdg-mime default org.gnome.Nautilus.desktop inode/directory
+
 # Son normal et son des notifications séparés (canaux « Média » et « Notifications »)
 info "Config WirePlumber"
 run "Config WirePlumber" bash -c 'mkdir -p ~/.config/wireplumber/wireplumber.conf.d \
