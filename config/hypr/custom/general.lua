@@ -1,6 +1,8 @@
 -- Réglages perso, appliqués après ceux d'end-4
 
 -- Écran interne (portable) : sa fréquence la plus haute (144 Hz ici), échelle selon sa densité.
+-- Pas de passage à 60 Hz sur batterie : changer de fréquence fait un écran noir ; la fréquence
+-- variable (misc.vrr) la baisse déjà toute seule quand l'image ne bouge pas.
 -- Plusieurs noms possibles selon le PC ; une règle pour un écran absent ne fait rien.
 for _, output in ipairs({ "eDP-1", "eDP-2", "LVDS-1", "DSI-1" }) do
     hl.monitor({

@@ -319,6 +319,9 @@ run "Config rofi" bash -c 'rm -rf ~/.config/rofi && mkdir -p ~/.config/rofi && c
 info "Config fish"
 run "Config fish" bash -c 'rm -rf ~/.config/fish && cp -r ./config/fish ~/.config/'
 
+# Sons ArchRice (branchement / débranchement du chargeur)
+mkdir -p ~/.local/share/sounds/archrice && cp ./config/sounds/*.oga ~/.local/share/sounds/archrice/
+
 # Portails : « Ouvrir un fichier » avec le sélecteur de Nautilus
 mkdir -p ~/.config/xdg-desktop-portal && cp ./config/xdg-desktop-portal/hyprland-portals.conf ~/.config/xdg-desktop-portal/
 

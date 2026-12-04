@@ -54,6 +54,4 @@ case "$choice" in
         label="$external seul (SUPER + P pour revenir)" ;;
     *) echo "usage : $0 [extend|mirror|internal|external]"; exit 1 ;;
 esac
-# 60 Hz si le mode économiseur d'énergie est actif
-python3 -I "$(dirname "$0")/power-refresh.py" apply
 notify-send -a ArchRice "Affichage" "$label"

@@ -192,6 +192,18 @@ EDITS["modules/common/widgets/NotificationGroup.qml"].append((
     "        preventStealing: root.popup // ArchRice : la liste ne vole plus le glissement vertical\n",
 ))
 
+# Batterie : carillons doux ArchRice au branchement / débranchement (config/sounds, copiés
+# dans ~/.local/share/sounds/archrice par install.sh) au lieu du clic du thème freedesktop
+EDITS["services/Battery.qml"] = [(
+    """        if (isPluggedIn) {
+            Audio.playSystemSound("power-plug")
+        } else {
+            Audio.playSystemSound("power-unplug")
+        }""",
+    """        // ArchRice : carillons doux
+        Quickshell.execDetached(["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
+            Quickshell.env("HOME") + "/.local/share/sounds/archrice/" + (isPluggedIn ? "power-plug" : "power-unplug") + ".oga"])""")]
+
 out = []
 for rel, edits in EDITS.items():
     path = os.path.join(root, rel)

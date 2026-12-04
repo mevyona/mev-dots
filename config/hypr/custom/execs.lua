@@ -8,5 +8,4 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("$HOME/.config/hypr/scripts/start_bot.sh")
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/phone.py codes") -- codes de vérification du téléphone
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/audio-devices.py") -- volume mémorisé par sortie audio
-    hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/power-refresh.py") -- 60 Hz en économiseur d'énergie
 end)
