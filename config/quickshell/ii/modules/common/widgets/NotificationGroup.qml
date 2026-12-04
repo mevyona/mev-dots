@@ -273,7 +273,13 @@ MouseArea { // Notification group area
                     NotificationActionButton {
                         id: archriceHeaderClose
                         readonly property var notif: root.notifications[0]
-                        visible: root.expanded && root.notificationCount === 1 && Notifications.archriceOnlyClose(notif)
+                        readonly property bool shown: root.expanded && root.notificationCount === 1 && Notifications.archriceOnlyClose(notif)
+                        // apparition douce : léger fondu et grossissement
+                        opacity: shown ? 1 : 0
+                        scale: shown ? 1 : 0.7
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         implicitWidth: 26
@@ -315,7 +321,8 @@ MouseArea { // Notification group area
                         StyledText {
                             id: timeText
                             // Layout.fillWidth: true
-                            Layout.rightMargin: archriceHeaderClose.visible ? archriceHeaderClose.width + 4 : 10 // ArchRice
+                            Layout.rightMargin: archriceHeaderClose.shown ? archriceHeaderClose.width + 4 : 10 // ArchRice
+                            Behavior on Layout.rightMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                             horizontalAlignment: Text.AlignLeft
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
                             font.pixelSize: topRow.fontSize

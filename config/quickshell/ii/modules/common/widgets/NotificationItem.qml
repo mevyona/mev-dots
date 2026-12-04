@@ -148,7 +148,12 @@ Item { // Notification item area
 
         NotificationActionButton { // ArchRice : seule action → croix à droite dans la carte
             id: archriceClose
-            visible: root.archriceOnlyClose && root.expanded && !root.onlyNotification // seule : croix dans l'en-tête
+            readonly property bool shown: root.archriceOnlyClose && root.expanded && !root.onlyNotification // seule : croix dans l'en-tête
+            opacity: shown ? 1 : 0
+            scale: shown ? 1 : 0.7
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             z: 2
             anchors.right: parent.right
             anchors.rightMargin: root.padding
@@ -227,7 +232,7 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     Layout.fillWidth: true
-                    Layout.rightMargin: archriceClose.visible ? archriceClose.width + 6 : 0 // ArchRice
+                    Layout.rightMargin: archriceClose.shown ? archriceClose.width + 6 : 0 // ArchRice
                     font.pixelSize: root.fontSize
                     color: Appearance.colors.colSubtext
                     wrapMode: Text.Wrap
