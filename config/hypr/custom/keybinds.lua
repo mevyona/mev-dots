@@ -54,3 +54,13 @@ local volume = "$HOME/.config/hypr/scripts/volume.sh"
 rebind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(volume .. " up"), { locked = true, repeating = true })
 rebind("XF86AudioLowerVolume", hl.dsp.exec_cmd(volume .. " down"), { locked = true, repeating = true })
 rebind("XF86AudioMute", hl.dsp.exec_cmd(volume .. " mute"), { locked = true })
+
+-- ALT + chiffre : envoyer la fenêtre active sur l'espace correspondant (sans la suivre)
+for i = 1, 10 do
+    rebind("ALT + " .. (i % 10), function()
+        hl.dispatch(hl.dsp.window.move({ workspace = workspace_in_group(i), follow = false }))
+    end, { description = "Window: Send to workspace " .. i })
+end
+
+-- SUPER + \ : côte à côte ↔ l'une au-dessus de l'autre (fenêtre active et sa voisine)
+rebind("SUPER + backslash", hl.dsp.layout("togglesplit"), { description = "Window: Toggle split direction" })
