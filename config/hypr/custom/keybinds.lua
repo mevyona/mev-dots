@@ -64,3 +64,7 @@ end
 
 -- SUPER + \ : côte à côte ↔ l'une au-dessus de l'autre (fenêtre active et sa voisine)
 rebind("SUPER + backslash", hl.dsp.layout("togglesplit"), { description = "Window: Toggle split direction" })
+
+-- SUPER + = : insérer un espace vide juste après l'espace actuel (les suivants sont décalés)
+rebind("SUPER + equal", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/insert-workspace.py"),
+    { description = "Workspace: Insert empty workspace after current" })
