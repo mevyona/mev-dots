@@ -309,7 +309,8 @@ run "Config fish" bash -c 'rm -rf ~/.config/fish && cp -r ./config/fish ~/.confi
 mkdir -p ~/.config/xdg-desktop-portal && cp ./config/xdg-desktop-portal/hyprland-portals.conf ~/.config/xdg-desktop-portal/
 
 # fastfetch ; « ff » (fonction fish) affiche une image au hasard de ~/Pictures/fastfetch
-mkdir -p ~/.config/fastfetch ~/Pictures/fastfetch && cp -r ./config/fastfetch/. ~/.config/fastfetch/
+mkdir -p ~/.config/fastfetch ~/Pictures/fastfetch && cp ./config/fastfetch/config.jsonc ~/.config/fastfetch/
+cp -n ./config/fastfetch/images/* ~/Pictures/fastfetch/   # nouvelles images : scripts/fastfetch-image.sh
 
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != */fish ]]; then
     info "Shell de connexion : fish"
