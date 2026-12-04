@@ -84,7 +84,16 @@ EDITS = {
                 Layout.maximumWidth: 260
                 // (BarGroup n'accepte que des éléments visuels : minuteur et survol vivent ici)
                 Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
-                HoverHandler { onHoveredChanged: GlobalStates.archriceMediaHovered = hovered }
+                // survol : ouvre le lecteur, sauf si la souris arrive en faisant glisser une
+                // notification (bloqué jusqu'à ce qu'elle reparte)
+                HoverHandler {
+                    property bool blocked: false
+                    onHoveredChanged: {
+                        if (hovered && GlobalStates.archriceNotifSwiping) blocked = true;
+                        if (!hovered) blocked = false;
+                        GlobalStates.archriceMediaHovered = hovered && !blocked;
+                    }
+                }
             }
         }
 
