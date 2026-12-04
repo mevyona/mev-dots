@@ -56,6 +56,7 @@ Item {
         phoneTab.openThread = conv;
         resetComposer();
         loadThread();
+        Qt.callLater(() => messageField.forceActiveFocus()); // prêt à écrire, sans cliquer
     }
     function startCompose() {
         phoneTab.openThread = null;

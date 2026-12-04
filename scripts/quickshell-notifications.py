@@ -180,6 +180,26 @@ EDITS["modules/ii/bar/StyledPopup.qml"] = [
     "    }\n",
 )]
 
+# Bulles : quitter la bulle avec la souris ne la ferme plus tout de suite (end-4), elle reste
+# encore 3 s
+EDITS["modules/common/widgets/NotificationGroup.qml"].append((
+    "        else root.notifications.forEach(notif => {\n"
+    "            Notifications.timeoutNotification(notif.notificationId);\n"
+    "        });\n",
+    "        else root.notifications.forEach(notif => { // ArchRice : encore 3 s après le survol\n"
+    "            if (notif.timer) { notif.timer.interval = 3000; notif.timer.restart(); }\n"
+    "            else Notifications.timeoutNotification(notif.notificationId);\n"
+    "        });\n",
+))
+
+# Glisser vers le haut : la liste des bulles (qui défile verticalement) volait le geste ;
+# la bulle le garde
+EDITS["modules/common/widgets/NotificationGroup.qml"].append((
+    "        interactive: !expanded\n        automaticallyReset: false\n",
+    "        interactive: !expanded\n        automaticallyReset: false\n"
+    "        preventStealing: root.popup // ArchRice : la liste ne vole plus le glissement vertical\n",
+))
+
 out = []
 for rel, edits in EDITS.items():
     path = os.path.join(root, rel)
