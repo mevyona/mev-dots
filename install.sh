@@ -362,6 +362,8 @@ PY
     # Barre de gauche (SUPER + A) : onglet Phone, SMS et état du téléphone via KDE Connect
     python3 -I "$REPO_DIR/scripts/quickshell-phone.py" "$qs" \
         || TODO+=("Barre de gauche : l'onglet Phone n'a pas pu s'ajouter (python3 scripts/quickshell-phone.py)")
+    python3 -I "$REPO_DIR/scripts/quickshell-earbuds.py" "$qs" \
+        || TODO+=("Barre de gauche : l'onglet Écouteurs n'a pas pu s'ajouter (python3 scripts/quickshell-earbuds.py)")
     # Lecteur multimédia : un seul lecteur, Spotify en priorité quand plusieurs jouent
     python3 -I "$REPO_DIR/scripts/quickshell-media.py" "$qs" \
         || TODO+=("Lecteur multimédia : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-media.py)")

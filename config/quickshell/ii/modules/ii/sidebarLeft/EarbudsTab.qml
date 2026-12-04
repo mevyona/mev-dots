@@ -1,0 +1,431 @@
+// ArchRice : onglet « Écouteurs » de la barre de gauche (SUPER + A) : réduction de bruit,
+// transparence, mode jeu et batterie par côté des écouteurs QCY, comme l'appli Android.
+// Même style que la barre de droite (tuiles des réglages rapides, curseur, puces).
+// Inséré dans SidebarLeftContent.qml par scripts/quickshell-earbuds.py.
+// Les données passent par ~/.config/hypr/scripts/earbuds.py (Bluetooth basse consommation).
+// Seul le contenu à partir de la ligne « Item { » est inséré (pas de « component » interne).
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+
+Item {
+    id: budsTab
+
+    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/earbuds.py"
+    property var st: ({})
+    readonly property bool linked: st.connected === true
+    readonly property var anc: st.anc ?? ({ mode: "off" })
+    readonly property var sceneList: [
+        { id: "indoor", name: "Intérieur", levels: true },
+        { id: "commute", name: "Trajet", levels: true },
+        { id: "noisy", name: "Bruyant", levels: true },
+        { id: "wind", name: "Vent", levels: false },
+        { id: "adaptive", name: "Adaptatif", levels: false }
+    ]
+    readonly property var currentScene: sceneList.find(s => s.id === anc.scene) ?? sceneList[2]
+    property string refused: ""
+
+    // Le lien n'est ouvert que barre ouverte ; une ligne JSON par changement d'état
+    Process {
+        running: GlobalStates.sidebarLeftOpen
+        command: [budsTab.script, "watch"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const d = JSON.parse(data);
+                    if (budsTab.pending && d.anc && JSON.stringify(d.anc) !== budsTab.pending) {
+                        budsTab.refused = "";
+                    }
+                    budsTab.st = d;
+                } catch (e) {}
+            }
+        }
+    }
+
+    // Commande envoyée : si l'état ne bouge pas, les écouteurs l'ont refusée
+    property string pending: ""
+    Timer {
+        id: refuseCheck
+        interval: 2500
+        onTriggered: {
+            if (budsTab.pending && JSON.stringify(budsTab.anc) === budsTab.pending)
+                budsTab.refused = "Refusé par les écouteurs : mets-les tous les deux dans les oreilles";
+            budsTab.pending = "";
+        }
+    }
+    Timer { running: budsTab.refused !== ""; interval: 6000; onTriggered: budsTab.refused = "" }
+
+    function send(args) {
+        if (args[0] === "anc") {
+            pending = JSON.stringify(anc);
+            refuseCheck.restart();
+        }
+        Quickshell.execDetached([script, ...args]);
+    }
+
+    function sideText(b) {
+        return (b && b.level > 0) ? `${b.level} %` : "—";
+    }
+
+    Flickable {
+        anchors.fill: parent
+        anchors.margins: 12
+        contentHeight: col.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: col
+            width: parent.width
+            spacing: 10
+
+            // En-tête : nom et état, comme la ligne du haut de la barre de droite
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                spacing: 10
+                MaterialSymbol {
+                    text: "earbuds"
+                    iconSize: 26
+                    fill: budsTab.linked ? 1 : 0
+                    color: Appearance.colors.colOnLayer1
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: -2
+                    StyledText {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: budsTab.st.name ?? "Écouteurs"
+                        font.pixelSize: Appearance.font.pixelSize.large
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        text: budsTab.linked ? "Connectés" : (GlobalStates.sidebarLeftOpen ? "Non connectés" : "")
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                    }
+                }
+            }
+
+            // Batterie : gauche, droite, boîtier
+            RowLayout {
+                visible: budsTab.linked
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: [
+                        { k: "left", label: "Gauche", icon: "earbuds" },
+                        { k: "right", label: "Droite", icon: "earbuds" },
+                        { k: "case", label: "Boîtier", icon: "inventory_2" }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property var b: budsTab.st.battery?.[modelData.k]
+                        Layout.fillWidth: true
+                        implicitHeight: 52
+                        radius: Appearance.rounding.normal
+                        color: Appearance.colors.colLayer1
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            MaterialSymbol {
+                                text: b?.charging ? "bolt" : modelData.icon
+                                iconSize: 20
+                                fill: 1
+                                color: (b?.level ?? 0) > 0 ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                            }
+                            ColumnLayout {
+                                spacing: -3
+                                StyledText {
+                                    text: budsTab.sideText(b)
+                                    font.weight: Font.Medium
+                                    color: Appearance.colors.colOnLayer1
+                                }
+                                StyledText {
+                                    text: modelData.label
+                                    font.pixelSize: Appearance.font.pixelSize.smallest
+                                    color: Appearance.colors.colSubtext
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Mode sonore : panneau comme les réglages rapides de droite (tuiles colLayer2 sur colLayer1)
+            Rectangle {
+                visible: budsTab.linked
+                Layout.fillWidth: true
+                implicitHeight: modeCol.implicitHeight + 20
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer1
+                ColumnLayout {
+                    id: modeCol
+                    anchors { fill: parent; margins: 10 }
+                    spacing: 8
+                // Mode sonore : tuiles comme les réglages rapides de droite
+                StyledText {
+                    visible: budsTab.linked
+                    Layout.leftMargin: 4
+                    Layout.topMargin: 4
+                    text: "Mode sonore"
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colSubtext
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: [
+                            { id: "anc", name: "Réduction", icon: "noise_control_on", args: ["anc", "noisy", "3"] },
+                            { id: "transparency", name: "Transparence", icon: "hearing", args: ["anc", "transparency", "3"] },
+                            { id: "off", name: "Désactivé", icon: "noise_control_off", args: ["anc", "off"] }
+                        ]
+                        delegate: GroupButton {
+                            id: tile
+                            required property var modelData
+                            Layout.fillWidth: true
+                            baseHeight: 72
+                            bounce: false
+                            toggled: budsTab.anc.mode === modelData.id
+                            colBackground: Appearance.colors.colLayer2
+                            colBackgroundHover: Appearance.colors.colLayer2Hover
+                            colBackgroundActive: Appearance.colors.colLayer2Active
+                            buttonRadius: toggled ? Appearance.rounding.large : Appearance.rounding.full
+                            buttonRadiusPressed: Appearance.rounding.normal
+                            onClicked: if (!toggled) budsTab.send(modelData.args)
+                            contentItem: ColumnLayout {
+                                spacing: 2
+                                MaterialSymbol {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.icon
+                                    iconSize: 24
+                                    fill: tile.toggled ? 1 : 0
+                                    color: tile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                                }
+                                StyledText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.name
+                                    font.pixelSize: Appearance.font.pixelSize.smaller
+                                    font.weight: 600
+                                    color: tile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Réduction : scène et niveau
+                Flow {
+                    visible: budsTab.anc.mode === "anc"
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: budsTab.sceneList
+                        delegate: GroupButton {
+                            id: chip
+                            required property var modelData
+                            bounce: false
+                            horizontalPadding: 14
+                            baseHeight: 34
+                            toggled: budsTab.anc.scene === modelData.id
+                            colBackground: Appearance.colors.colLayer2
+                            colBackgroundHover: Appearance.colors.colLayer2Hover
+                            colBackgroundActive: Appearance.colors.colLayer2Active
+                            buttonRadius: Appearance.rounding.full
+                            onClicked: budsTab.send(["anc", modelData.id, String(Math.max(1, budsTab.anc.level || 3))])
+                            contentItem: StyledText {
+                                text: chip.modelData.name
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                color: chip.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    visible: budsTab.anc.mode === "anc" && budsTab.currentScene.levels
+                    Layout.fillWidth: true
+                    spacing: 6
+                    StyledText {
+                        Layout.leftMargin: 4
+                        text: "Intensité"
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colSubtext
+                    }
+                    Repeater {
+                        model: [1, 2, 3]
+                        delegate: GroupButton {
+                            id: lvl
+                            required property int modelData
+                            Layout.fillWidth: true
+                            bounce: false
+                            baseHeight: 34
+                            toggled: budsTab.anc.level === modelData
+                            colBackground: Appearance.colors.colLayer2
+                            colBackgroundHover: Appearance.colors.colLayer2Hover
+                            colBackgroundActive: Appearance.colors.colLayer2Active
+                            buttonRadius: Appearance.rounding.full
+                            onClicked: budsTab.send(["anc", budsTab.currentScene.id, String(modelData)])
+                            contentItem: StyledText {
+                                text: lvl.modelData
+                                horizontalAlignment: Text.AlignHCenter
+                                color: lvl.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                            }
+                        }
+                    }
+                }
+
+                // Transparence : intensité 1 à 6 (curseur de la barre de droite) et voix
+                Rectangle {
+                    visible: budsTab.anc.mode === "transparency"
+                    Layout.fillWidth: true
+                    implicitHeight: transCol.implicitHeight + 8
+                    radius: Appearance.rounding.normal
+                    color: Appearance.colors.colLayer2
+                    ColumnLayout {
+                        id: transCol
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 8
+                        spacing: 0
+                        StyledSlider {
+                            id: transSlider
+                            Layout.fillWidth: true
+                            enabled: !budsTab.anc.voice
+                            opacity: enabled ? 1 : 0.4
+                            configuration: StyledSlider.Configuration.M
+                            from: 1
+                            to: 6
+                            stepSize: 1
+                            snapMode: Slider.SnapAlways
+                            usePercentTooltip: false
+                            stopIndicatorValues: []
+                            value: budsTab.anc.voice ? 3 : Math.max(1, budsTab.anc.level ?? 3)
+                            onPressedChanged: if (!pressed) budsTab.send(["anc", "transparency", String(Math.round(value))])
+                            MaterialSymbol {
+                                anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 8 }
+                                text: "hearing"
+                                iconSize: 20
+                                color: transSlider.value >= 5.5 ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
+                            }
+                        }
+                    }
+                }
+                GroupButton {
+                    id: voiceTile
+                    visible: budsTab.anc.mode === "transparency"
+                    Layout.fillWidth: true
+                    bounce: false
+                    baseHeight: 52
+                    toggled: budsTab.anc.voice === true
+                    colBackground: Appearance.colors.colLayer2
+                    colBackgroundHover: Appearance.colors.colLayer2Hover
+                    colBackgroundActive: Appearance.colors.colLayer2Active
+                    buttonRadius: toggled ? Appearance.rounding.large : Appearance.rounding.full
+                    onClicked: budsTab.send(toggled ? ["anc", "transparency", "3"] : ["anc", "voice"])
+                    contentItem: RowLayout {
+                        spacing: 10
+                        MaterialSymbol {
+                            Layout.leftMargin: 8
+                            text: "record_voice_over"
+                            iconSize: 22
+                            fill: voiceTile.toggled ? 1 : 0
+                            color: voiceTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Voix mise en avant"
+                            font.weight: 600
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: voiceTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        }
+                    }
+                }
+
+                }
+            }
+
+            // Mode jeu (latence réduite)
+            GroupButton {
+                id: gameTile
+                visible: budsTab.linked
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                bounce: false
+                baseHeight: 56
+                toggled: budsTab.st.game === true
+                colBackground: Appearance.colors.colLayer1
+                colBackgroundHover: Appearance.colors.colLayer1Hover
+                colBackgroundActive: Appearance.colors.colLayer1Active
+                buttonRadius: toggled ? Appearance.rounding.large : Appearance.rounding.full
+                onClicked: {
+                    budsTab.st = Object.assign({}, budsTab.st, { game: !toggled });
+                    budsTab.send(["game", toggled ? "on" : "off"]);
+                }
+                contentItem: RowLayout {
+                    spacing: 10
+                    MaterialSymbol {
+                        Layout.leftMargin: 8
+                        text: "sports_esports"
+                        iconSize: 22
+                        fill: gameTile.toggled ? 1 : 0
+                        color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: -2
+                        StyledText {
+                            text: "Mode jeu"
+                            font.weight: 600
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            text: gameTile.toggled ? "Latence réduite" : "Désactivé"
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                visible: budsTab.refused !== ""
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                wrapMode: Text.WordWrap
+                text: budsTab.refused
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colError
+            }
+
+            // Écouteurs absents
+            ColumnLayout {
+                visible: !budsTab.linked
+                Layout.fillWidth: true
+                Layout.topMargin: 60
+                spacing: 8
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "earbuds"
+                    iconSize: 56
+                    color: Appearance.colors.colSubtext
+                }
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Sors les écouteurs du boîtier\npour les contrôler ici"
+                    color: Appearance.colors.colSubtext
+                }
+            }
+        }
+    }
+}
