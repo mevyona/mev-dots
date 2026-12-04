@@ -232,6 +232,11 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
     property bool archriceUpNextShown: false
     property real archriceUpNextReveal: archriceUpNextShown ? 1 : 0
     Behavior on archriceUpNextReveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    // Empilement avec la carte « Chargeur » : la plus récente en haut, l'autre glisse dessous
+    property real archriceUpNextAt: 0
+    onArchriceUpNextShownChanged: if (archriceUpNextShown) archriceUpNextAt = Date.now()
+    property real archriceUpNextY: (archriceUpNextShown && archriceBatShown && archriceBatAt > archriceUpNextAt) ? 78 : 0
+    Behavior on archriceUpNextY { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     Timer {
         interval: 1000
         repeat: true
@@ -270,14 +275,15 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
             anchors { top: true; right: true }
             margins { top: Appearance.sizes.barHeight + 8; right: 12 }
             implicitWidth: 330
-            implicitHeight: 78
+            implicitHeight: 156 // place pour deux cartes empilées
+            mask: Region { item: upNextCard } // seule la carte capte la souris
 
             ClippingRectangle {
                 id: upNextCard
                 width: parent.width - 10
-                height: parent.height - 10
+                height: 68
                 x: 5 + (1 - root.archriceUpNextReveal) * 40
-                y: 5
+                y: 5 + root.archriceUpNextY
                 opacity: root.archriceUpNextReveal
                 radius: Appearance.rounding.normal
                 color: Appearance.colors.colBackgroundSurfaceContainer // discret
@@ -351,10 +357,15 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
 
 BATTERY_CARD = r'''    // ArchRice : petite carte comme « Up next » quand on branche / débranche le chargeur :
     // état, pourcentage, temps restant, anneau du niveau. 4 s, ou clic pour la fermer.
+    // Avec « Up next » : la plus récente des deux en haut, l'autre glisse dessous.
     property bool archriceBatShown: false
     property bool archriceBatPlugged: Battery.archricePluggedStable
     property real archriceBatReveal: archriceBatShown ? 1 : 0
     Behavior on archriceBatReveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    property real archriceBatAt: 0
+    onArchriceBatShownChanged: if (archriceBatShown) archriceBatAt = Date.now()
+    property real archriceBatY: (archriceBatShown && archriceUpNextShown && archriceUpNextAt > archriceBatAt) ? 78 : 0
+    Behavior on archriceBatY { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     function archriceDuration(sec) {
         if (!(sec > 0)) return "";
         const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
@@ -379,16 +390,17 @@ BATTERY_CARD = r'''    // ArchRice : petite carte comme « Up next » quand on b
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell:batteryCard"
             anchors { top: true; right: true }
-            // sous « Up next » si les deux sont affichées
-            margins { top: Appearance.sizes.barHeight + 8 + (root.archriceUpNextShown ? 78 : 0); right: 12 }
+            margins { top: Appearance.sizes.barHeight + 8; right: 12 }
             implicitWidth: 330
-            implicitHeight: 78
+            implicitHeight: 156 // place pour deux cartes empilées
+            mask: Region { item: batCard } // seule la carte capte la souris
 
             ClippingRectangle {
+                id: batCard
                 width: parent.width - 10
-                height: parent.height - 10
+                height: 68
                 x: 5 + (1 - root.archriceBatReveal) * 40
-                y: 5
+                y: 5 + root.archriceBatY
                 opacity: root.archriceBatReveal
                 radius: Appearance.rounding.normal
                 color: Appearance.colors.colBackgroundSurfaceContainer
