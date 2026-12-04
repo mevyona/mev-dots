@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# ArchRice : dotfiles end-4 (Hyprland + Quickshell) + config perso + logiciels au choix
+# ArchRice : Hyprland + Quickshell + config perso + logiciels au choix.
+# Autonome : la config de base vient d'end-4/dots-hyprland (GPL-3.0, voir LICENSES/), mais elle
+# est figée dans ce dépôt telle qu'elle tourne ; rien n'est téléchargé chez end-4.
 #
 # Toute la sortie est journalisée dans ~/.cache/archrice/install-<date>.log.
 # Les étapes critiques (mise à jour, paru, paquets de base) arrêtent le script ;
@@ -97,26 +99,55 @@ if ! command -v paru &>/dev/null; then
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Dotfiles end-4 (illogical-impulse : Hyprland + Quickshell)
+# 3. Base Hyprland + Quickshell : paquets « illogical-impulse » figés dans packages/
+# (listes de dépendances d'end-4 ; Quickshell compilé à un commit précis), réglages système
 # ---------------------------------------------------------------------------
-install_end4() {
-    local script
-    script="$(mktemp)"
-    curl -fsSL https://ii.clsty.link/get -o "$script" && bash "$script"
+install_meta() {
+    local tmp
+    tmp="$(mktemp -d)"
+    cp -r "$1" "$tmp/" || return 1
+    (
+        cd "$tmp/$(basename "$1")" || exit 1
+        # shellcheck disable=SC1091
+        source ./PKGBUILD
+        if (( ${#depends[@]} )); then
+            paru -S --needed --noconfirm --asdeps "${depends[@]}" || exit 1
+        fi
+        makepkg -Afsi --noconfirm --needed
+    )
     local rc=$?
-    rm -f "$script"
+    rm -rf "$tmp"
     return "$rc"
 }
-info "Installation des dotfiles end-4 (script interactif)"
-run "Dotfiles end-4" install_end4
-cd "$REPO_DIR" || die "Le dépôt $REPO_DIR a disparu pendant l'installation."
+info "Base Hyprland + Quickshell"
+for pkg in ./packages/illogical-impulse-*; do
+    run "Paquet $(basename "$pkg")" install_meta "$pkg"
+done
+
+base_setup() {
+    getent group i2c >/dev/null || sudo groupadd i2c
+    sudo usermod -aG video,i2c,input "$USER" \
+        && echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null \
+        && systemctl --user enable --now ydotool \
+        && sudo systemctl enable --now bluetooth
+}
+run "Groupes, i2c, ydotool, Bluetooth" base_setup
+
+# Python de Quickshell (couleurs, etc.) : ~/.local/state/quickshell/.venv (voir hypr/hyprland/env.lua)
+python_venv() {
+    local venv=~/.local/state/quickshell/.venv
+    mkdir -p "$venv" \
+        && UV_NO_MODIFY_PATH=1 uv venv --prompt .venv "$venv" -p 3.12 \
+        && VIRTUAL_ENV="$venv" uv pip install -r ./packages/python/requirements.txt
+}
+run "Environnement Python de Quickshell" python_venv
 
 # ---------------------------------------------------------------------------
 # 4. Paquets de base de la rice
 # ---------------------------------------------------------------------------
 info "Paquets de base"
 run "Paquets de base (pacman)" sudo pacman -S --needed --noconfirm \
-    wofi rofi rofi-emoji nautilus xdg-desktop-portal-gnome kitty fish fastfetch discord python python-pip unzip \
+    rsync wofi rofi rofi-emoji nautilus xdg-desktop-portal-gnome kitty fish fastfetch discord python python-pip unzip \
     papirus-icon-theme noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd power-profiles-daemon \
     || die "Les paquets de base n'ont pas pu être installés."
 
@@ -267,18 +298,36 @@ if is_selected "Google Drive (rclone)"; then
 fi
 
 # ---------------------------------------------------------------------------
-# 6. Config perso (par-dessus end-4, sans écraser ses fichiers)
+# 6. Config : copie exacte du dépôt (Hyprland, Quickshell et le reste)
 # ---------------------------------------------------------------------------
-install_hypr_config() {
-    mkdir -p ~/.config/hypr/custom ~/.config/hypr/scripts \
-        && cp ./config/hypr/custom/*.lua ~/.config/hypr/custom/ \
-        && cp -n ./config/hypr/custom/look.json ~/.config/hypr/custom/ \
+install_config() {
+    local d f
+    # Dossiers gérés en entier (les fichiers en trop sont retirés, comme le faisait end-4)
+    for d in quickshell/ii hypr/hyprland hypr/hyprlock fontconfig foot fuzzel kde-material-you-colors \
+             kitty Kvantum matugen mpv wlogout zshrc.d; do
+        mkdir -p ~/.config/"$d" && rsync -a --delete ./config/"$d"/ ~/.config/"$d"/ || return 1
+    done
+    for f in chrome-flags.conf code-flags.conf darklyrc dolphinrc kdeglobals konsolerc starship.toml \
+             thorium-flags.conf; do
+        cp ./config/"$f" ~/.config/"$f" || return 1
+    done
+    # Ancienne config Hyprland (.conf) écartée : c'est hyprland.lua qui est chargé
+    [[ -f ~/.config/hypr/hyprland.conf ]] && mv ~/.config/hypr/hyprland.conf ~/.config/hypr/hyprland.conf.old
+    mkdir -p ~/.config/hypr/custom ~/.config/hypr/scripts ~/.config/illogical-impulse \
+        && cp ./config/hypr/{hyprland.lua,hypridle.conf,hyprlock.conf} ~/.config/hypr/ \
+        && cp -r ./config/hypr/custom/. ~/.config/hypr/custom/ \
         && cp -r ./config/hypr/scripts/. ~/.config/hypr/scripts/ \
         && chmod +x ~/.config/hypr/scripts/*.sh \
-        && cp ./config/hypr/hyprlock.conf ~/.config/hypr/hyprlock.conf
+        && cp ./config/illogical-impulse/config.json ~/.config/illogical-impulse/ \
+        && mkdir -p ~/.local/share/icons ~/.local/share/konsole \
+        && cp ./local/share/icons/illogical-impulse.svg ~/.local/share/icons/ \
+        && cp -r ./local/share/konsole/. ~/.local/share/konsole/ \
+        && mkdir -p ~/.local/share/fonts/illogical-impulse-google-sans-flex \
+        && cp ./fonts/google-sans-flex/* ~/.local/share/fonts/illogical-impulse-google-sans-flex/ \
+        && fc-cache -f >/dev/null
 }
-info "Config Hyprland perso"
-run "Config Hyprland perso" install_hypr_config
+info "Config (Hyprland, Quickshell, terminal, thèmes…)"
+run "Config" install_config
 
 # Dossiers ouverts avec Nautilus (« Ouvrir le dossier » des navigateurs passe par xdg-open ;
 # sans ça, kitty-open.desktop de kitty les prenait)
@@ -333,71 +382,6 @@ if [[ "$(getent passwd "$USER" | cut -d: -f7)" != */fish ]]; then
     info "Shell de connexion : fish"
     run "chsh vers fish" chsh -s /usr/bin/fish
 fi
-
-# Quickshell (end-4) : barre de gauche sans chat IA ni anime, notifications en haut au centre,
-# heure en chiffres sur l'écran de verrouillage
-tweak_quickshell() {
-    local qs=~/.config/quickshell/ii popup cfg=~/.config/illogical-impulse/config.json
-    popup="$qs/modules/ii/notificationPopup/NotificationPopup.qml"
-    [[ -f "$popup" ]] || { echo "Quickshell end-4 introuvable"; return 1; }
-    # Bug end-4 : le code lit notifications.forceMonitor alors que Config.qml définit notifications.monitor
-    sed -i 's/notifications\.forceMonitor\./notifications.monitor./g' \
-        "$popup" "$qs/modules/settings/InterfaceConfig.qml" || return 1
-    # Popups centrées horizontalement (au lieu d'être collées à droite)
-    python - "$popup" <<'PY' || return 1
-import sys
-p = sys.argv[1]; s = open(p, encoding="utf-8").read()
-s = s.replace("            top: true\n            right: true\n            bottom: true\n",
-              "            top: true\n            bottom: true\n")
-s = s.replace("                right: parent.right\n                rightMargin: 4\n",
-              "                horizontalCenter: parent.horizontalCenter\n")
-open(p, "w", encoding="utf-8").write(s)
-PY
-    # ALT + Tab : la vue d'ensemble suit l'espace sélectionné (config/hypr/scripts/alttab.py)
-    python3 -I "$REPO_DIR/scripts/quickshell-alttab.py" "$qs" \
-        || TODO+=("ALT + Tab : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-alttab.py)")
-    # Settings > Quick > Windows : transparence et flou des fenêtres (hypr/custom/look.json)
-    python3 -I "$REPO_DIR/scripts/quickshell-look.py" "$qs" \
-        || TODO+=("Settings : la section Windows n'a pas pu s'ajouter (python3 scripts/quickshell-look.py)")
-    # Barre de gauche (SUPER + A) : onglet Phone, SMS et état du téléphone via KDE Connect
-    python3 -I "$REPO_DIR/scripts/quickshell-phone.py" "$qs" \
-        || TODO+=("Barre de gauche : l'onglet Phone n'a pas pu s'ajouter (python3 scripts/quickshell-phone.py)")
-    python3 -I "$REPO_DIR/scripts/quickshell-earbuds.py" "$qs" \
-        || TODO+=("Barre de gauche : l'onglet Écouteurs n'a pas pu s'ajouter (python3 scripts/quickshell-earbuds.py)")
-    # Lecteur multimédia : un seul lecteur, Spotify en priorité quand plusieurs jouent
-    python3 -I "$REPO_DIR/scripts/quickshell-media.py" "$qs" \
-        || TODO+=("Lecteur multimédia : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-media.py)")
-    # Notifications plus visibles (bulles opaques avec contour)
-    python3 -I "$REPO_DIR/scripts/quickshell-notifications.py" "$qs" \
-        || TODO+=("Notifications : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-notifications.py)")
-    # Son : le volume suit le canal « Média », un son par notification (canal « Notifications »)
-    python3 -I "$REPO_DIR/scripts/quickshell-audio.py" "$qs" \
-        || TODO+=("Son séparé : le correctif Quickshell n'a pas pu s'appliquer (python3 scripts/quickshell-audio.py)")
-    if [[ -f "$cfg" ]]; then
-        python - "$cfg" <<'PY'
-import json, sys
-p = sys.argv[1]; raw = open(p, encoding="utf-8").read(); c = json.loads(raw)
-c.setdefault("policies", {}).update({"ai": 0, "weeb": 0})
-c.setdefault("background", {}).setdefault("widgets", {}).setdefault("clock", {})["styleLocked"] = "digital"
-# Pas d'horloge sur le bureau : seulement sur l'écran de verrouillage
-c["background"]["widgets"]["clock"]["enable"] = True  # sinon plus d'heure non plus sur l'écran de verrouillage
-c["background"]["widgets"]["clock"]["showOnlyWhenLocked"] = True
-# Barre latérale gauche vide : pas de traducteur non plus (raccourcis retirés dans keybinds.lua)
-c.setdefault("sidebar", {}).setdefault("translator", {})["enable"] = False
-# Barre de droite : curseurs rapides (volume Média et volume des notifications)
-c["sidebar"].setdefault("quickSliders", {}).update(enable=True, showVolume=True)
-# Notifications affichées 10 s (au lieu de 7)
-c.setdefault("notifications", {})["timeout"] = 10000
-# Nombre de notifications non lues sur la cloche de la barre (badge rouge)
-c.setdefault("bar", {}).setdefault("indicators", {}).setdefault("notifications", {})["showUnreadCount"] = True
-open(p, "w", encoding="utf-8").write(json.dumps(c, indent=2, ensure_ascii=False) + ("\n" if raw.endswith("\n") else ""))
-PY
-    else
-        TODO+=("Quickshell : dans ~/.config/illogical-impulse/config.json, mettre policies.ai et policies.weeb à 0, background.widgets.clock.styleLocked à \"digital\", showOnlyWhenLocked à true et sidebar.translator.enable à false")
-    fi
-}
-info "Réglages Quickshell"
-run "Réglages Quickshell (barre gauche, notifications)" tweak_quickshell
 
 # Fond d'écran (bureau + écran de verrouillage) : image gardée sur Google Drive, pas dans le dépôt
 WALLPAPER="$HOME/Pictures/wallpaper.jpg"

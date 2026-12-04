@@ -39,7 +39,7 @@ hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
 
 -- Interrupteur « Transparency » de Settings > Quick (appearance.transparency.enable d'end-4) :
 -- désactivé, toutes les fenêtres deviennent opaques (règles ci-dessus et réglages de look.json
--- ignorés). La page Settings recharge Hyprland après un changement (scripts/quickshell-look.py).
+-- ignorés). La page Settings recharge Hyprland après un changement (modules/settings/QuickConfig.qml).
 local transparencyOn = true
 local shellConfig = io.open(os.getenv("HOME") .. "/.config/illogical-impulse/config.json", "r")
 if shellConfig then

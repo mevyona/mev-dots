@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ArchRice : prochain morceau de la file Spotify (l'appli ne le donne pas au PC via MPRIS),
-# pour la notification « Up next » de Quickshell (scripts/quickshell-media.py).
+# pour la notification « Up next » de Quickshell (modules/ii/mediaControls/MediaControls.qml).
 # Passe par l'API web de Spotify avec ta propre appli (Client ID, sans secret : PKCE).
 #   spotify-next.py setup CLIENT_ID   enregistre le Client ID (~/.config/archrice/spotify.json)
 #   spotify-next.py login             connexion au compte, une fois (ouvre le navigateur)

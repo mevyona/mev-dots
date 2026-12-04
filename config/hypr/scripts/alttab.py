@@ -5,7 +5,7 @@
 #   - relâcher ALT va sur l'espace sélectionné ; Échap annule.
 # Le premier appel reste en vie et surveille ALT dans /dev/input (groupe "input") ; les
 # appels suivants (Tab suivants) ne font que déplacer la sélection.
-# Nécessite le correctif scripts/quickshell-alttab.py (IPC search altTabSelect).
+# Utilise l'IPC « search altTabSelect » ajouté dans la config Quickshell du dépôt.
 # Usage : alttab.py next|prev
 import fcntl
 import glob

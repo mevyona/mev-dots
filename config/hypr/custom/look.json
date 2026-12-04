@@ -1,7 +1,7 @@
 {
     "activeOpacity": 1,
-    "inactiveOpacity": 1,
     "blur": true,
-    "blurSize": 12,
-    "blurPasses": 3
+    "blurPasses": 2,
+    "blurSize": 10,
+    "inactiveOpacity": 0.97
 }
