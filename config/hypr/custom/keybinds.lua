@@ -72,3 +72,7 @@ rebind("SUPER + equal", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/i
 -- SUPER + - : supprimer l'espace actuel (ferme ses fenêtres, les espaces suivants reculent d'un cran)
 rebind("SUPER + minus", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/remove-workspace.py"),
     { description = "Workspace: Remove current workspace (closes its windows)" })
+
+-- SUPER + SHIFT + O : écran externe / projecteur : étendre, dupliquer, PC seul, externe seul
+rebind("SUPER + SHIFT + O", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/display-mode.sh"),
+    { description = "Display: Extend / mirror / single screen" })
