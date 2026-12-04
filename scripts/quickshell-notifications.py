@@ -2,6 +2,7 @@
 # ArchRice : notifications plus visibles dans Quickshell (end-4) : bulles opaques et plus
 # claires, et un peu plus larges (440 px au lieu de 410).
 # Les notifications fermées par leur application restent dans le journal.
+# Pas de bouton d'action vide.
 # Badge rouge avec le nombre de notifications non lues, sur la cloche de la barre du haut.
 # (la durée d'affichage, 10 s, est réglée dans config.json par install.sh)
 # Usage : python3 scripts/quickshell-notifications.py [~/.config/quickshell/ii]
@@ -51,6 +52,16 @@ EDITS = {
         "        onImageChanged: archriceSave()\n"
         "        Component.onCompleted: archriceSave()\n",
     )],
+    # Boutons d'action sans texte (action « par défaut » de certaines applis, ex. Claude Code
+    # via kitty) masqués : ils s'affichaient comme un bouton vide
+    "modules/common/widgets/NotificationItem.qml": [
+        ('                                buttonText: Translation.tr("Close")\n                                urgency: notificationObject.urgency\n                                implicitWidth: (notificationObject.actions.length == 0) ? ',
+         '                                buttonText: Translation.tr("Close")\n                                urgency: notificationObject.urgency\n                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "").length == 0) ? '),
+        ('                                Layout.fillWidth: true\n                                urgency: notificationObject.urgency\n                                implicitWidth: (notificationObject.actions.length == 0) ? ',
+         '                                Layout.fillWidth: true\n                                urgency: notificationObject.urgency\n                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "").length == 0) ? '),
+        ('                                model: notificationObject.actions\n',
+         '                                model: notificationObject.actions.filter(a => (a.text ?? "").trim() !== "") // ArchRice\n'),
+    ],
     "modules/ii/bar/NotificationUnreadCount.qml": [
         ("    iconSize: Appearance.font.pixelSize.larger\n",
          "    iconSize: Appearance.font.pixelSize.larger\n    fill: 1 // ArchRice : cloche pleine\n"),
