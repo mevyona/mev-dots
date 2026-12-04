@@ -193,16 +193,33 @@ EDITS["modules/common/widgets/NotificationGroup.qml"].append((
 ))
 
 # Batterie : carillons doux ArchRice au branchement / débranchement (config/sounds, copiés
-# dans ~/.local/share/sounds/archrice par install.sh) au lieu du clic du thème freedesktop
+# dans ~/.local/share/sounds/archrice par install.sh) au lieu du clic du thème freedesktop.
+# L'état doit rester stable 0,4 s (débrancher passe par des états intermédiaires, et asusd change
+# de mode d'énergie au même instant) ; jamais deux fois le même son de suite.
+# archricePluggedStable sert aussi à la carte « Chargeur » (scripts/quickshell-media.py).
 EDITS["services/Battery.qml"] = [(
-    """        if (isPluggedIn) {
+    """    onIsPluggedInChanged: {
+        if (!root.available || !root.soundEnabled) return;
+        if (isPluggedIn) {
             Audio.playSystemSound("power-plug")
         } else {
             Audio.playSystemSound("power-unplug")
-        }""",
-    """        // ArchRice : carillons doux
-        Quickshell.execDetached(["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
-            Quickshell.env("HOME") + "/.local/share/sounds/archrice/" + (isPluggedIn ? "power-plug" : "power-unplug") + ".oga"])""")]
+        }
+    }""",
+    """    // ArchRice : état du chargeur stabilisé, carillons doux
+    property bool archricePluggedStable: isPluggedIn
+    onIsPluggedInChanged: archricePlugDebounce.restart()
+    Timer {
+        id: archricePlugDebounce
+        interval: 400
+        onTriggered: {
+            if (root.isPluggedIn === root.archricePluggedStable) return;
+            root.archricePluggedStable = root.isPluggedIn;
+            if (!root.available || !root.soundEnabled) return;
+            Quickshell.execDetached(["pw-play", "--media-role", "Notification",
+                Quickshell.env("HOME") + "/.local/share/sounds/archrice/" + (root.isPluggedIn ? "power-plug" : "power-unplug") + ".oga"]);
+        }
+    }""")]
 
 out = []
 for rel, edits in EDITS.items():

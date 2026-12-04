@@ -352,7 +352,7 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
 BATTERY_CARD = r'''    // ArchRice : petite carte comme « Up next » quand on branche / débranche le chargeur :
     // état, pourcentage, temps restant, anneau du niveau. 4 s, ou clic pour la fermer.
     property bool archriceBatShown: false
-    property bool archriceBatPlugged: Battery.isPluggedIn
+    property bool archriceBatPlugged: Battery.archricePluggedStable
     property real archriceBatReveal: archriceBatShown ? 1 : 0
     Behavior on archriceBatReveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     function archriceDuration(sec) {
@@ -362,9 +362,10 @@ BATTERY_CARD = r'''    // ArchRice : petite carte comme « Up next » quand on b
     }
     Connections {
         target: Battery
-        function onIsPluggedInChanged() {
+        // état stabilisé (scripts/quickshell-notifications.py) : une seule carte par branchement
+        function onArchricePluggedStableChanged() {
             if (!Battery.available) return;
-            root.archriceBatPlugged = Battery.isPluggedIn;
+            root.archriceBatPlugged = Battery.archricePluggedStable;
             root.archriceBatShown = true;
             archriceBatHide.restart();
         }
