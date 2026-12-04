@@ -225,20 +225,6 @@ ContentPage {
                 Quickshell.execDetached(["bash", "-c", "sleep 0.5; hyprctl reload"]); // ArchRice : fenêtres opaques si désactivé
             }
         }
-
-        ConfigSwitch { // ArchRice : interface en verre (les fenêtres ne changent pas)
-            buttonIcon: "water_drop"
-            text: Translation.tr("Liquid glass")
-            checked: Config.options.appearance.transparency.archriceGlass
-            onCheckedChanged: {
-                if (checked === Config.options.appearance.transparency.archriceGlass) return;
-                Config.options.appearance.transparency.archriceGlass = checked;
-                Quickshell.execDetached(["bash", "-c", "sleep 0.5; hyprctl reload"]); // flou derrière le verre (custom/rules.lua)
-            }
-            StyledToolTip {
-                text: Translation.tr("Glass-like bar, sidebars and menus")
-            }
-        }
     }
 
     ContentSection {

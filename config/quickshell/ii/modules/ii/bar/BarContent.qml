@@ -45,8 +45,8 @@ Item { // Bar content region
         }
         color: Config.options.bar.showBackground ? Appearance.colors.colLayer0 : "transparent"
         radius: Config.options.bar.cornerStyle === 1 ? Appearance.rounding.windowRounding : 0
-        border.width: (Config.options.bar.cornerStyle === 1 || Appearance.archriceGlass) ? 1 : 0
-        border.color: Appearance.colors.colLayer0Border // ArchRice : liseré de verre si Liquid glass (Appearance)
+        border.width: Config.options.bar.cornerStyle === 1 ? 1 : 0
+        border.color: Appearance.colors.colLayer0Border
     }
 
     FocusedScrollMouseArea { // Left side | scroll to change brightness
