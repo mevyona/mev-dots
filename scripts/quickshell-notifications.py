@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # ArchRice : notifications plus visibles dans Quickshell (end-4) : bulles opaques et plus
 # claires, et un peu plus larges (440 px au lieu de 410).
+# Les notifications fermées par leur application restent dans le journal.
 # Badge rouge avec le nombre de notifications non lues, sur la cloche de la barre du haut.
 # (la durée d'affichage, 10 s, est réglée dans config.json par install.sh)
 # Usage : python3 scripts/quickshell-notifications.py [~/.config/quickshell/ii]
@@ -24,6 +25,15 @@ EDITS = {
     )],
     # Barre du haut : le compteur de non lues d'end-4 (sur la cloche) passe en pastille rouge
     # (le nombre est activé par bar.indicators.notifications.showUnreadCount dans config.json)
+    # Journal : une notification fermée par l'application qui l'a envoyée (KDE Connect quand elle
+    # disparaît du téléphone, Spotify…) reste dans la barre de droite ; seule la bulle se ferme
+    "services/Notifications.qml": [(
+        "            if (notification === null) {\n                root.discardNotification(notificationId);\n            }\n",
+        "            if (notification === null) { // ArchRice : gardée dans le journal\n"
+        "                if (root.list.some(n => n.notificationId === notificationId))\n"
+        "                    root.timeoutNotification(notificationId);\n"
+        "            }\n",
+    )],
     "modules/ii/bar/NotificationUnreadCount.qml": [
         ("    iconSize: Appearance.font.pixelSize.larger\n",
          "    iconSize: Appearance.font.pixelSize.larger\n    fill: 1 // ArchRice : cloche pleine\n"),
