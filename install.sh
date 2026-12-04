@@ -116,10 +116,24 @@ cd "$REPO_DIR" || die "Le dépôt $REPO_DIR a disparu pendant l'installation."
 # ---------------------------------------------------------------------------
 info "Paquets de base"
 run "Paquets de base (pacman)" sudo pacman -S --needed --noconfirm \
-    nvidia-open nvidia-utils \
     wofi rofi rofi-emoji nautilus xdg-desktop-portal-gnome kitty fish fastfetch discord python python-pip unzip \
-    rog-control-center papirus-icon-theme noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd \
+    papirus-icon-theme noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd power-profiles-daemon \
     || die "Les paquets de base n'ont pas pu être installés."
+
+# Pilotes et outils selon le matériel détecté (scripts/hardware.sh)
+source "$REPO_DIR/scripts/hardware.sh"
+info "Matériel : $(hardware_summary)"
+hw_pkgs=()
+lib32_gpu=()   # pour Steam (jeux 32 bits)
+(( gpu_intel )) && { hw_pkgs+=(vulkan-intel intel-media-driver); lib32_gpu+=(lib32-vulkan-intel); }
+(( gpu_amd )) && { hw_pkgs+=(vulkan-radeon); lib32_gpu+=(lib32-vulkan-radeon); }
+# nvidia-open : cartes GTX 16xx / RTX et plus récentes (les plus anciennes demandent un autre pilote)
+(( gpu_nvidia )) && { hw_pkgs+=(nvidia-open nvidia-utils); lib32_gpu+=(lib32-nvidia-utils); }
+(( gpu_hybrid )) && hw_pkgs+=(nvidia-prime)
+(( is_asus )) && hw_pkgs+=(asusctl rog-control-center)
+if (( ${#hw_pkgs[@]} )); then
+    run "Pilotes et outils du matériel (${hw_pkgs[*]})" sudo pacman -S --needed --noconfirm "${hw_pkgs[@]}"
+fi
 
 for pkg in code dunst; do
     if pacman -Qq "$pkg" &>/dev/null; then
@@ -147,7 +161,7 @@ SOFTWARE=(
     "PostgreSQL|pacman|postgresql"
     "Google Chrome|aur|google-chrome"
     "Helium|aur|helium-browser-bin"
-    "Steam|pacman|steam lib32-nvidia-utils"
+    "Steam|pacman|steam ${lib32_gpu[*]}"
     "OBS Studio|pacman|obs-studio"
     "VLC|pacman|vlc vlc-plugins-all"
     "Proton Authenticator|aur|proton-authenticator-bin"

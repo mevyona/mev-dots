@@ -1,21 +1,32 @@
 -- Réglages perso, appliqués après ceux d'end-4
 
--- Écran du portable en 144 Hz
-hl.monitor({
-    output = "eDP-1",
-    mode = "1920x1080@144",
-    position = "0x0",
-    scale = 1,
-})
+-- Écran interne (portable) : sa fréquence la plus haute (144 Hz ici), échelle selon sa densité.
+-- Plusieurs noms possibles selon le PC ; une règle pour un écran absent ne fait rien.
+for _, output in ipairs({ "eDP-1", "eDP-2", "LVDS-1", "DSI-1" }) do
+    hl.monitor({
+        output = output,
+        mode = "highrr",
+        position = "0x0",
+        scale = "auto",
+    })
+end
 
--- Écrans externes, projecteurs : leur meilleur mode accepté (le 144 Hz forcé
--- donnait un écran noir sur un projecteur limité à 60 Hz), à droite de l'écran du portable
+-- Écrans externes, projecteurs (ou écran d'un PC de bureau) : leur mode préféré (un 144 Hz
+-- forcé donnait un écran noir sur un projecteur limité à 60 Hz), à droite de l'écran interne
 hl.monitor({
     output = "",
     mode = "preferred",
     position = "auto-right",
-    scale = 1,
+    scale = "auto",
 })
+
+-- Carte NVIDIA présente ? (curseur matériel buggé avec ses pilotes)
+local has_nvidia = false
+local vendors = io.popen("cat /sys/class/drm/card*/device/vendor 2>/dev/null")
+if vendors then
+    has_nvidia = vendors:read("*a"):find("0x10de", 1, true) ~= nil
+    vendors:close()
+end
 
 hl.config({
     input = {
@@ -49,7 +60,7 @@ hl.config({
         force_default_wallpaper = 0,
     },
     cursor = {
-        no_hardware_cursors = true, -- NVIDIA
+        no_hardware_cursors = has_nvidia, -- curseur logiciel seulement avec une NVIDIA
     },
 })
 
