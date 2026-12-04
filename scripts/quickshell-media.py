@@ -350,8 +350,8 @@ EDITS["modules/ii/bar/BarContent.qml"] += [
      "        // ArchRice : pas de volume à la molette\n"),
     ("        ScrollHint {\n            reveal: barLeftSideMouseArea.hovered\n",
      "        ScrollHint {\n            reveal: false // ArchRice\n"),
-    ("        ScrollHint {\n            reveal: barRightSideMouseArea.hovered\n",
-     "        ScrollHint {\n            reveal: false // ArchRice\n"),
+    ("        ScrollHint {\n            reveal: barRightSideMouseArea.hovered\n            icon: \"volume_up\"\n",
+     "        ScrollHint {\n            reveal: false // ArchRice\n            icon: \"volume_up\"\n"),
 ]
 
 out = []
