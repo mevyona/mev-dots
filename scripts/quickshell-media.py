@@ -162,9 +162,14 @@ EDITS["modules/ii/mediaControls/MediaControls.qml"] += [
      "                left: Config.options.bar.vertical ? Appearance.sizes.barHeight\n"
      "                    : GlobalStates.archriceMediaCenterX > 0 ? Math.max(0, GlobalStates.archriceMediaCenterX - widgetWidth / 2) // ArchRice\n"
      "                    : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)\n"),
-    # ouvert au survol : pas de capture du clavier/souris (le premier clic ailleurs ne sert pas à fermer)
+    # ouvert au survol : pas de capture du clavier/souris (le premier clic ailleurs ne sert pas à fermer),
+    # mais inclus dans la capture d'une barre latérale ouverte, sinon il ne reçoit pas la souris
     ("                GlobalFocusGrab.addDismissable(panelWindow);\n",
-     "                // ArchRice : ouvert au survol, il se ferme quand la souris s'en va\n"),
+     "                // ArchRice : ouvert au survol, il se ferme quand la souris s'en va\n"
+     "                GlobalFocusGrab.addPersistent(panelWindow); // ArchRice : survolable barre latérale ouverte\n"),
+    ("                GlobalFocusGrab.removeDismissable(panelWindow);\n",
+     "                GlobalFocusGrab.removeDismissable(panelWindow);\n"
+     "                GlobalFocusGrab.removePersistent(panelWindow); // ArchRice\n"),
     # animation : jaillit de la barre (étiré depuis le haut, rebond), se rétracte en fermant
     ("                spacing: -Appearance.sizes.elevationMargin // Shadow overlap okay\n",
      "                spacing: -Appearance.sizes.elevationMargin // Shadow overlap okay\n"

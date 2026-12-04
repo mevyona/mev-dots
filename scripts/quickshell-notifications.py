@@ -61,6 +61,33 @@ EDITS = {
          '                                Layout.fillWidth: true\n                                urgency: notificationObject.urgency\n                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "").length == 0) ? '),
         ('                                model: notificationObject.actions\n',
          '                                model: notificationObject.actions.filter(a => (a.text ?? "").trim() !== "") // ArchRice\n'),
+        # Clic sur la notification : ouvre l'appli (action « par défaut », ex. la conversation
+        # Discord) et met sa fenêtre au premier plan, puis la retire, comme sur Android
+        ("import Quickshell.Services.Notifications\n",
+         "import Quickshell.Services.Notifications\nimport Quickshell.Wayland // ArchRice\n"),
+        ("            if (mouse.button === Qt.MiddleButton) {\n                root.destroyWithAnimation();\n            }\n",
+         "            if (mouse.button === Qt.MiddleButton) {\n                root.destroyWithAnimation();\n            }\n"
+         "            else if (mouse.button === Qt.LeftButton) root.archriceOpen(); // ArchRice\n"),
+        ("    property var notificationObject\n",
+         """    property var notificationObject
+    // ArchRice : ouvrir l'appli de la notification (clic gauche)
+    readonly property var archriceAliases: ({ "discord": ["discord", "vesktop", "equibop", "webcord", "legcord"] })
+    function archriceOpen() {
+        const n = root.notificationObject;
+        if (!n) return;
+        const keys = [n.notification?.desktopEntry, n.appName].filter(k => !!k).map(k => k.toLowerCase());
+        const names = keys.flatMap(k => root.archriceAliases[k] ?? [k]);
+        const win = ToplevelManager.toplevels.values.find(t => {
+            const id = (t.appId ?? "").toLowerCase();
+            return id && names.some(k => id === k || id.includes(k) || k.includes(id));
+        });
+        if (win) win.activate();
+        if ((n.actions ?? []).some(a => a.identifier === "default"))
+            Notifications.attemptInvokeAction(n.notificationId, "default");
+        else
+            Notifications.discardNotification(n.notificationId);
+    }
+"""),
     ],
     "modules/ii/bar/NotificationUnreadCount.qml": [
         ("    iconSize: Appearance.font.pixelSize.larger\n",
