@@ -268,6 +268,27 @@ MouseArea { // Notification group area
                     property bool showAppName: root.multipleNotifications
                     implicitHeight: topTextRow.implicitHeight
 
+                    // ArchRice : notification seule, sans autre bouton → croix à droite de l'heure
+                    // (hors de la mise en page : ne change pas la hauteur de la ligne)
+                    NotificationActionButton {
+                        id: archriceHeaderClose
+                        readonly property var notif: root.notifications[0]
+                        visible: root.expanded && root.notificationCount === 1 && Notifications.archriceOnlyClose(notif)
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        urgency: notif?.urgency ?? NotificationUrgency.Normal
+                        onClicked: root.destroyWithAnimation()
+                        contentItem: MaterialSymbol {
+                            iconSize: Appearance.font.pixelSize.normal
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            color: Appearance.m3colors.m3onSurface
+                            text: "close"
+                        }
+                    }
+
                     RowLayout {
                         id: topTextRow
                         anchors.left: parent.left
@@ -291,7 +312,7 @@ MouseArea { // Notification group area
                         StyledText {
                             id: timeText
                             // Layout.fillWidth: true
-                            Layout.rightMargin: 10
+                            Layout.rightMargin: archriceHeaderClose.visible ? archriceHeaderClose.width + 4 : 10 // ArchRice
                             horizontalAlignment: Text.AlignLeft
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
                             font.pixelSize: topRow.fontSize

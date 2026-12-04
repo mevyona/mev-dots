@@ -234,6 +234,17 @@ Singleton {
     // ArchRice : code de vérification (2FA) dans une notification, même règle que
     // hypr/scripts/phone.py (find_code) ; "" s'il n'y en a pas
     readonly property string archriceCodeKeywords: "(code|v[ée]rification|verify|verification|otp|pin|passcode|mot de passe|password|confirm|s[ée]curit[ée]|security|connexion|login|sign[- ]?in|authenti|2fa|identifiant|acc[èe]s|validation|one[- ]time|usage unique)"
+    // Boutons utiles d'une notification : ses actions (sauf « default », qui est le clic) et
+    // « Copier » s'il y a un code ; s'il n'y a rien de tout ça, il ne reste que la croix
+    function archriceActions(n) {
+        return (n?.actions ?? []).filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default");
+    }
+    function archriceCodeOf(n) {
+        return root.archriceFindCode(((n?.summary ?? "") + "\n" + (n?.body ?? "")).replace(/<[^>]*>/g, " "));
+    }
+    function archriceOnlyClose(n) {
+        return root.archriceActions(n).length === 0 && root.archriceCodeOf(n) === "";
+    }
     function archriceFindCode(text) {
         if (!text || !new RegExp(root.archriceCodeKeywords, "i").test(text)) return "";
         const kwPos = [];

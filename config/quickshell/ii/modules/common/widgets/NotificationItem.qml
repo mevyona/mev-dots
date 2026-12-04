@@ -16,9 +16,8 @@ Item { // Notification item area
     property bool popup: false // ArchRice : affichée en haut de l'écran (pas dans la barre latérale)
     // ArchRice : boutons utiles seulement. « Copier » n'existe que pour un code de vérification
     // (et ne copie que le code) ; s'il ne reste que la croix, elle va à droite dans la carte.
-    readonly property var archriceActions: (notificationObject?.actions ?? []).filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default")
-    readonly property string archriceCode: Notifications.archriceFindCode(
-        ((notificationObject?.summary ?? "") + "\n" + (notificationObject?.body ?? "")).replace(/<[^>]*>/g, " "))
+    readonly property var archriceActions: Notifications.archriceActions(notificationObject)
+    readonly property string archriceCode: Notifications.archriceCodeOf(notificationObject)
     readonly property bool archriceOnlyClose: archriceActions.length === 0 && archriceCode === ""
     property bool onlyNotification: false
     property real fontSize: Appearance.font.pixelSize.small
@@ -149,7 +148,7 @@ Item { // Notification item area
 
         NotificationActionButton { // ArchRice : seule action → croix à droite dans la carte
             id: archriceClose
-            visible: root.archriceOnlyClose && root.expanded
+            visible: root.archriceOnlyClose && root.expanded && !root.onlyNotification // seule : croix dans l'en-tête
             z: 2
             anchors.right: parent.right
             anchors.rightMargin: root.padding
@@ -222,7 +221,7 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     Layout.fillWidth: true
-                    Layout.rightMargin: root.archriceOnlyClose ? archriceClose.width + 6 : 0 // ArchRice
+                    Layout.rightMargin: archriceClose.visible ? archriceClose.width + 6 : 0 // ArchRice
                     font.pixelSize: root.fontSize
                     color: Appearance.colors.colSubtext
                     wrapMode: Text.Wrap
