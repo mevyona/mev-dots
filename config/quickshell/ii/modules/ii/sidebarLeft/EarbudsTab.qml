@@ -154,6 +154,7 @@ Item {
                                 Layout.preferredWidth: 100
                                 fillMode: Image.PreserveAspectFit
                                 mipmap: true
+                                cache: false // photos régénérées par earbuds-images.sh --force
                                 source: budsTab.imgDir + side.modelData.img
                                 opacity: side.active ? 1 : 0.35
                                 MaterialSymbol { // si les photos ne sont pas (encore) là
