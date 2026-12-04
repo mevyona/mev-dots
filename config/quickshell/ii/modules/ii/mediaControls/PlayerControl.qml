@@ -25,6 +25,7 @@ Item { // Player instance
     property real maxVisualizerValue: 1000 // Max value in the data points
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
+    property bool archriceClickToFocus: true // ArchRice : faux sur l'écran de verrouillage
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
@@ -107,6 +108,7 @@ Item { // Player instance
         // ArchRice : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)
         MouseArea {
             anchors.fill: parent
+            enabled: root.archriceClickToFocus
             cursorShape: Qt.PointingHandCursor
             onClicked: MprisController.archriceFocusPlayer(root.player)
         }
