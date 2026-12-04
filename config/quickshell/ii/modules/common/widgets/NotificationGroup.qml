@@ -144,6 +144,7 @@ MouseArea { // Notification group area
         automaticallyReset: false
         preventStealing: root.popup // ArchRice : la liste ne vole plus le glissement vertical
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor // ArchRice : un clic ouvre l'appli
 
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) 

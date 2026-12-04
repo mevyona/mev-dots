@@ -69,6 +69,7 @@ Item { // Notification item area
         interactive: expanded
         automaticallyReset: false
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor // ArchRice : un clic ouvre l'appli
 
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) {
