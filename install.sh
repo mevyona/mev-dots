@@ -4,6 +4,10 @@
 # est figée dans ce dépôt telle qu'elle tourne ; rien n'est téléchargé chez end-4.
 #
 # Toute la sortie est journalisée dans ~/.cache/archrice/install-<date>.log.
+# Reprenable : si l'installation est coupée (redémarrage, Ctrl+C, coupure…), elle reprend là où
+# elle en était au prochain lancement, et le terminal propose de la relancer à l'ouverture de
+# session. « ./install.sh --restart » repart de zéro. À la fin, les fichiers temporaires sont
+# supprimés.
 # Les étapes critiques (mise à jour, paru, paquets de base) arrêtent le script ;
 # les autres sont notées et récapitulées à la fin.
 
@@ -33,17 +37,73 @@ echo "Journal : $LOG"
 
 FAILED=()   # étapes en échec
 TODO=()     # actions manuelles restantes
+TMPS=()     # dossiers temporaires, supprimés à la sortie
+FINISHED=0  # mis à 1 à la toute fin du script
 
-# run "description" commande args... : exécute, et note l'étape si elle échoue
+# Reprise : étapes réussies notées dans DONE ; RESUME existe tant que l'installation n'est pas
+# allée jusqu'au bout (le terminal propose alors de la reprendre, voir fish/conf.d)
+STATE_DIR="$HOME/.local/state/archrice"
+DONE="$STATE_DIR/install-done"
+RESUME="$STATE_DIR/install-resume"
+CHOICES="$STATE_DIR/install-software"
+mkdir -p "$STATE_DIR"
+if [[ "${1:-}" == "--restart" ]]; then
+    rm -f "$DONE" "$RESUME" "$CHOICES"
+fi
+if [[ -f "$RESUME" ]]; then
+    info "Reprise de l'installation interrompue ($(wc -l < "$DONE" 2>/dev/null || echo 0) étape(s) déjà faites)"
+else
+    rm -f "$DONE" "$CHOICES"
+fi
+echo "$REPO_DIR" > "$RESUME"
+touch "$DONE"
+export ARCHRICE_INSTALLING=1   # pas de proposition de reprise dans les shells lancés par le script
+# Shell bash (TTY, avant que fish soit le shell par défaut) : proposer la reprise à la connexion
+if ! grep -q 'archrice/install-resume' ~/.bashrc 2>/dev/null; then
+    cat >> ~/.bashrc <<'BASHRC'
+# ArchRice : installation interrompue -> proposer de la reprendre
+if [[ $- == *i* && -f ~/.local/state/archrice/install-resume && -z "${ARCHRICE_INSTALLING:-}" ]]; then
+    read -rp "L'installation ArchRice a été interrompue. La reprendre ? [O/n] " _ar
+    [[ "${_ar,,}" == n* ]] || bash "$(cat ~/.local/state/archrice/install-resume)/install.sh"
+fi
+BASHRC
+fi
+
+# Dossier temporaire supprimé automatiquement à la sortie du script
+tmpdir() {
+    local d
+    d="$(mktemp -d -t archrice.XXXXXX)" && TMPS+=("$d") && echo "$d"
+}
+
+# run "description" commande args... : exécute (sauf si déjà fait lors d'un lancement
+# précédent), note l'étape réussie, ou la note en échec
 run() {
     local desc="$1"; shift
+    if grep -qxF "$desc" "$DONE"; then
+        ok "Déjà fait : $desc"
+        return 0
+    fi
     "$@"
     local rc=$?
     if ((rc != 0)); then
         err "Échec (code $rc) : $desc"
         FAILED+=("$desc")
+    else
+        echo "$desc" >> "$DONE"
     fi
     return "$rc"
+}
+
+# Fin normale : plus de reprise à proposer, fichiers inutiles supprimés
+cleanup_end() {
+    rm -f "$RESUME" "$CHOICES"
+    # étapes réussies gardées seulement s'il reste des échecs (relancer ne refait que ceux-là)
+    ((${#FAILED[@]})) || rm -f "$DONE"
+    rm -rf ~/.cache/paru/clone           # sources compilées des paquets AUR
+    rm -rf ~/.cache/dots-hyprland        # ancien installateur end-4 (plus utilisé)
+    rm -rf /tmp/archrice.* 2>/dev/null   # temporaires d'un lancement interrompu
+    # anciens journaux : seul celui de cette installation est gardé
+    find "$LOG_DIR" -name 'install-*.log' ! -path "$LOG" -delete 2>/dev/null
 }
 
 die() {
@@ -54,6 +114,12 @@ die() {
 
 summary() {
     local rc=$?
+    ((${#TMPS[@]})) && rm -rf "${TMPS[@]}"
+    if ((FINISHED)); then
+        cleanup_end
+    else
+        warn "Installation pas terminée : elle reprendra là où elle en est au prochain lancement."
+    fi
     echo
     info "Résumé"
     if ((${#FAILED[@]})); then
@@ -85,7 +151,7 @@ run "Mise à jour du système (pacman -Syu)" sudo pacman -Syu --noconfirm \
 # ---------------------------------------------------------------------------
 install_paru() {
     local tmp
-    tmp="$(mktemp -d)"
+    tmp="$(tmpdir)"
     sudo pacman -S --needed --noconfirm base-devel git \
         && git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin" \
         && (cd "$tmp/paru-bin" && makepkg -si --noconfirm)
@@ -104,7 +170,7 @@ fi
 # ---------------------------------------------------------------------------
 install_meta() {
     local tmp
-    tmp="$(mktemp -d)"
+    tmp="$(tmpdir)"
     cp -r "$1" "$tmp/" || return 1
     (
         cd "$tmp/$(basename "$1")" || exit 1
@@ -209,10 +275,18 @@ echo
 echo "  [t] Tout installer"
 echo "  [u] Choisir un par un"
 echo "  [r] Rien installer"
-read -rp "Ton choix [t/u/r] : " mode
-
 selected=()
+if [[ -f "$CHOICES" ]]; then
+    # reprise : mêmes choix que lors du lancement interrompu
+    mapfile -t selected < "$CHOICES"
+    ok "Choix repris : ${#selected[@]} logiciel(s)"
+    mode=reprise
+else
+    read -rp "Ton choix [t/u/r] : " mode
+fi
+
 case "${mode,,}" in
+    reprise) ;;
     t) selected=("${SOFTWARE[@]}") ;;
     u)
         for entry in "${SOFTWARE[@]}"; do
@@ -222,6 +296,8 @@ case "${mode,,}" in
         ;;
     *) warn "Aucun logiciel supplémentaire installé." ;;
 esac
+# choix gardés pour une éventuelle reprise (pas de nouvelle question)
+printf '%s\n' "${selected[@]}" > "$CHOICES"
 
 is_selected() {
     local name
@@ -416,3 +492,5 @@ run "Spotify (AUR)" paru -S --needed --noconfirm spotify
 
 echo
 ok "Installation terminée ! Redémarre la session Hyprland pour tout appliquer."
+
+FINISHED=1   # tout le script est passé : summary nettoie et retire la reprise
