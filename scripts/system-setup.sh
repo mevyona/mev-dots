@@ -3,6 +3,7 @@
 #   1. GPU hybride : l'Intel affiche tout, la RTX s'endort quand elle ne sert pas
 #   2. Démarrage et arrêt animés (Plymouth, logo Arch seul), sans les lignes « OK »
 #   3. Écran de connexion SDDM identique à l'écran de verrouillage Quickshell
+#   4. Batterie : charge limitée à 80 % (scripts/battery-limit.sh, « off » pour la retirer)
 # Usage : sudo ./scripts/system-setup.sh
 # Chaque fichier système modifié est d'abord sauvegardé en <fichier>.archrice.bak.
 # Le script peut être relancé sans risque. Un redémarrage est nécessaire ensuite.
@@ -83,6 +84,9 @@ if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
 else
     echo "Utilisateur inconnu (lance ce script avec sudo depuis ta session) : thème SDDM ignoré"
 fi
+
+info "Batterie : charge limitée à 80 %"
+"$REPO_DIR/scripts/battery-limit.sh" || echo "⚠ Limite de charge non disponible sur ce PC"
 
 info "Reconstruction de l'image de démarrage (UKI)"
 mkinitcpio -P
