@@ -1,7 +1,9 @@
 -- Programmes lancés au démarrage de Hyprland (en plus de ceux d'end-4)
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("rog-control-center")
+    -- ROG Control Center en arrière-plan, sans fenêtre (l'option est remise à chaque démarrage,
+    -- le programme réécrit sa config en quittant)
+    hl.exec_cmd("sed -i 's/startup_in_background: false/startup_in_background: true/' $HOME/.config/rog/rog-control-center.cfg; rog-control-center")
     hl.exec_cmd("$HOME/.config/hypr/scripts/gdrive.sh")
     hl.exec_cmd("$HOME/.config/hypr/scripts/start_bot.sh")
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/phone.py codes") -- codes de vérification du téléphone
