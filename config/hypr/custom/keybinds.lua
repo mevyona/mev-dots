@@ -11,7 +11,7 @@ rebind("SUPER + C", hl.dsp.exec_cmd("idea"), { description = "App: IntelliJ IDEA
 rebind("SUPER + D", hl.dsp.exec_cmd("equibop"), { description = "App: Discord (Equibop)" })
 rebind("SUPER + S", hl.dsp.exec_cmd("spotify"), { description = "App: Spotify" })
 rebind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
-rebind("SUPER + P", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
+rebind("SUPER + period", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
 rebind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"), { description = "App: Launcher" })
 
 -- Flèches inversées par rapport à end-4 : SUPER + flèche déplace la fenêtre,
@@ -73,6 +73,6 @@ rebind("SUPER + equal", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/i
 rebind("SUPER + minus", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/remove-workspace.py"),
     { description = "Workspace: Remove current workspace (closes its windows)" })
 
--- SUPER + SHIFT + O : écran externe / projecteur : étendre, dupliquer, PC seul, externe seul
-rebind("SUPER + SHIFT + O", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/display-mode.sh"),
+-- SUPER + P (comme Windows) : écran externe / projecteur : étendre, dupliquer, PC seul, externe seul
+rebind("SUPER + P", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/display-mode.sh"),
     { description = "Display: Extend / mirror / single screen" })

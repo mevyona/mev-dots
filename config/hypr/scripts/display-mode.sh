@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : affichage avec un écran externe / projecteur (SUPER + SHIFT + O), comme Windows + P.
+# ArchRice : affichage avec un écran externe / projecteur (SUPER + P), comme Windows + P.
 # Usage : display-mode.sh [extend|mirror|internal|external]   (sans argument : menu rofi)
 # Le choix dure jusqu'au prochain rechargement de la config Hyprland (par défaut : étendre).
 internal=eDP-1
@@ -49,7 +49,7 @@ case "$choice" in
     external)
         monitor 'output = "'$external'", mode = "preferred", position = "0x0", scale = 1, '"$reset"
         monitor 'output = "'$internal'", disabled = true'
-        label="$external seul (SUPER + SHIFT + O pour revenir)" ;;
+        label="$external seul (SUPER + P pour revenir)" ;;
     *) echo "usage : $0 [extend|mirror|internal|external]"; exit 1 ;;
 esac
 notify-send -a ArchRice "Affichage" "$label"
