@@ -22,9 +22,27 @@ for n = 0, 7 do
     end
 end
 
+-- Écran externe (HDMI, DisplayPort) branché sur une autre carte que l'écran interne ?
+local external_card
+for n = 0, 7 do
+    if n ~= edp_card then
+        for _, connector in ipairs({ "HDMI-A-1", "HDMI-A-2", "DP-1", "DP-2", "DP-3", "DP-4" }) do
+            if read_line("/sys/class/drm/card" .. n .. "-" .. connector .. "/status") == "connected" then
+                external_card = n
+            end
+        end
+    end
+end
+
 if edp_vendor == "0x8086" then
-    -- Hybride : seulement l'iGPU Intel. Les sorties câblées sur la RTX (HDMI) ne marchent pas dans ce mode.
-    hl.env("AQ_DRM_DEVICES", "/dev/dri/card" .. edp_card)
+    -- Hybride : seulement l'iGPU Intel, pour que la RTX dorme. La prise HDMI est câblée sur la RTX :
+    -- si un écran externe y est branché au démarrage de la session, la RTX est ajoutée
+    -- (brancher l'écran puis se reconnecter).
+    local devices = "/dev/dri/card" .. edp_card
+    if external_card then
+        devices = devices .. ":/dev/dri/card" .. external_card
+    end
+    hl.env("AQ_DRM_DEVICES", devices)
 else
     -- NVIDIA seule
     hl.env("LIBVA_DRIVER_NAME", "nvidia")
