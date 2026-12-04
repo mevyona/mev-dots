@@ -232,7 +232,10 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     Layout.fillWidth: true
-                    Layout.rightMargin: archriceClose.shown ? archriceClose.width + 6 : 0 // ArchRice
+                    // ArchRice : le texte s'arrête avant la croix (dans la carte, ou dans l'en-tête
+                    // pour une notification seule : 26 px + espace)
+                    Layout.rightMargin: archriceClose.shown ? archriceClose.width + 6 :
+                        (root.onlyNotification && root.archriceOnlyClose) ? 34 : 0
                     font.pixelSize: root.fontSize
                     color: Appearance.colors.colSubtext
                     wrapMode: Text.Wrap
