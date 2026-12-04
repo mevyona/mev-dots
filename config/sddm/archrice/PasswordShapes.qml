@@ -15,6 +15,15 @@ Flickable {
     property color settledColor: "#e7e1e3" // couleur ensuite (colText)
     property real charSize: 20
 
+    // Une entrée par caractère, ajoutée ou retirée une à une : avec « model: length »,
+    // le Repeater recréait toutes les formes à chaque frappe (elles rejouaient leur
+    // animation en même temps, d'où un scintillement)
+    ListModel { id: charsModel }
+    onLengthChanged: {
+        while (charsModel.count < length) charsModel.append({});
+        while (charsModel.count > length) charsModel.remove(charsModel.count - 1);
+    }
+
     interactive: false
     clip: true
     contentWidth: dotsRow.implicitWidth
@@ -44,7 +53,7 @@ Flickable {
         x: -1 // l'espacement est simulé par la largeur de chaque case
 
         Repeater {
-            model: root.length
+            model: charsModel
 
             delegate: Item {
                 id: charItem
@@ -59,7 +68,7 @@ Flickable {
                     width: size
                     height: size
                     polygonIsNormalized: true
-                    roundedPolygon: root.shapeGetters[charItem.index % root.shapeGetters.length]()
+                    roundedPolygon: root.shapeGetters[Math.max(0, charItem.index) % root.shapeGetters.length]() // index -1 pendant la suppression
                     color: root.color
                     opacity: 0
                     scale: 0.5
