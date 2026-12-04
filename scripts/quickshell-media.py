@@ -8,6 +8,7 @@
 # - modules/ii/mediaControls/MediaControls.qml : panneau centré sous le lecteur, ouvert au survol, animé
 # - GlobalStates.qml : position et survol du lecteur
 # - « Up next » : carte à 10 s de la fin d'un morceau Spotify (config/hypr/scripts/spotify-next.py)
+# - carte du même style quand on branche / débranche le chargeur
 # Usage : python3 scripts/quickshell-media.py [~/.config/quickshell/ii]
 # Code de sortie 1 si end-4 a changé et qu'un emplacement n'est pas trouvé (rien n'est écrit).
 import os
@@ -348,11 +349,126 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
     }
 '''
 
+BATTERY_CARD = r'''    // ArchRice : petite carte comme « Up next » quand on branche / débranche le chargeur :
+    // état, pourcentage, temps restant, anneau du niveau. 4 s, ou clic pour la fermer.
+    property bool archriceBatShown: false
+    property bool archriceBatPlugged: Battery.isPluggedIn
+    property real archriceBatReveal: archriceBatShown ? 1 : 0
+    Behavior on archriceBatReveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    function archriceDuration(sec) {
+        if (!(sec > 0)) return "";
+        const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+        return h > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`;
+    }
+    Connections {
+        target: Battery
+        function onIsPluggedInChanged() {
+            if (!Battery.available) return;
+            root.archriceBatPlugged = Battery.isPluggedIn;
+            root.archriceBatShown = true;
+            archriceBatHide.restart();
+        }
+    }
+    Timer { id: archriceBatHide; interval: 4000; onTriggered: root.archriceBatShown = false }
+    LazyLoader {
+        active: root.archriceBatReveal > 0
+        PanelWindow {
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:batteryCard"
+            anchors { top: true; right: true }
+            // sous « Up next » si les deux sont affichées
+            margins { top: Appearance.sizes.barHeight + 8 + (root.archriceUpNextShown ? 78 : 0); right: 12 }
+            implicitWidth: 330
+            implicitHeight: 78
+
+            ClippingRectangle {
+                width: parent.width - 10
+                height: parent.height - 10
+                x: 5 + (1 - root.archriceBatReveal) * 40
+                y: 5
+                opacity: root.archriceBatReveal
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colBackgroundSurfaceContainer
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.archriceBatShown = false
+                }
+                // carré d'icône à gauche, à la place de la pochette
+                Rectangle {
+                    id: batIconBox
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: height
+                    color: root.archriceBatPlugged ? Appearance.colors.colPrimaryContainer : Appearance.colors.colSecondaryContainer
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        text: root.archriceBatPlugged ? "bolt" : "battery_horiz_075"
+                        iconSize: 30
+                        fill: 1
+                        color: root.archriceBatPlugged ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSecondaryContainer
+                    }
+                }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    anchors.leftMargin: batIconBox.width + 12
+                    spacing: 10
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        StyledText {
+                            text: root.archriceBatPlugged ? "Chargeur" : "Batterie"
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            color: Appearance.colors.colSubtext
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: root.archriceBatPlugged ? "Branché" : "Sur batterie"
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer1
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            readonly property string batLine: root.archriceBatPlugged
+                                ? (Battery.isCharging && root.archriceDuration(Battery.timeToFull) ? `plein dans ${root.archriceDuration(Battery.timeToFull)}`
+                                   : (Battery.isCharging ? "en charge" : "charge en pause"))
+                                : (root.archriceDuration(Battery.timeToEmpty) ? `environ ${root.archriceDuration(Battery.timeToEmpty)}` : "autonomie en calcul…")
+                            text: batLine
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
+                    }
+                    Item {
+                        implicitWidth: 38
+                        implicitHeight: 38
+                        CircularProgress {
+                            anchors.centerIn: parent
+                            implicitSize: 38
+                            lineWidth: 3
+                            value: Math.max(0, Math.min(1, Battery.percentage))
+                        }
+                        StyledText {
+                            anchors.centerIn: parent
+                            text: Math.round(Battery.percentage * 100)
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colOnLayer1
+                        }
+                    }
+                }
+            }
+        }
+    }
+'''
+
 EDITS["modules/ii/mediaControls/MediaControls.qml"].append(
     ("import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Widgets // ArchRice\nimport Qt5Compat.GraphicalEffects // ArchRice\n"))
 EDITS["modules/ii/mediaControls/MediaControls.qml"].append((
     "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
-    UPNEXT + "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
+    UPNEXT + BATTERY_CARD + "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
 ))
 
 # Barre : le groupe horloge (heure, boutons, batterie) prend la largeur de son contenu au lieu
