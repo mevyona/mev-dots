@@ -13,6 +13,7 @@
 #   earbuds.py anc off|on|adaptive|wind|transparency|voice [niveau]
 #   earbuds.py game on|off
 #   earbuds.py audio-fix              repasse le son en qualité musique (A2DP AAC) sur les écouteurs
+#   earbuds.py autofix                (lancé avec Hyprland) répare tout seul après chaque connexion
 #   earbuds.py watch                  (tâche de fond) une ligne JSON à chaque changement
 # Le lien BLE n'est ouvert que si les écouteurs sont connectés pour le son.
 import json
@@ -302,6 +303,38 @@ def audio_fix():
             pactl("set-sink-mute", speakers, "0")
 
 
+def autofix():
+    """À la connexion des écouteurs, BlueZ tente l'A2DP une seule fois ; s'ils répondent « occupé »,
+    il ne reste que le profil appel. On vérifie pendant 30 s après chaque connexion et on répare.
+    Jamais plus tard : un vrai appel (micro utilisé) passe volontairement en profil appel."""
+    loop = GLib.MainLoop()
+    state = {"since": 0.0}
+
+    def check():
+        if time.time() - state["since"] > 30:
+            return False
+        prof = audio_profile()
+        if prof == "music":
+            return False
+        if prof in ("call", "off") and time.time() - state["since"] > 6:
+            audio_fix()
+            return audio_profile() != "music"
+        return True
+
+    def on_signal(_c, _s, path, _i, _sig, params):
+        iface, changed, _ = params.unpack()
+        if iface != "org.bluez.Device1" or not changed.get("Connected"):
+            return
+        dev = objects().get(path, {}).get("org.bluez.Device1", {})
+        if dev.get("Name", "").startswith("QCY") and AUDIO_SINK in dev.get("UUIDs", []):
+            state["since"] = time.time()
+            GLib.timeout_add_seconds(2, check)
+
+    bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         None, None, Gio.DBusSignalFlags.NONE, on_signal)
+    loop.run()
+
+
 def emit(data):
     print(json.dumps(data, ensure_ascii=False), flush=True)
 
@@ -323,6 +356,9 @@ def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
     if cmd == "audio-fix":
         audio_fix()
+        return
+    if cmd == "autofix":
+        autofix()
         return
     if cmd == "watch":
         while True:  # se reconnecte quand les écouteurs reviennent
