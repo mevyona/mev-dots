@@ -240,7 +240,42 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
                     onClicked: root.archriceUpNextShown = false
                 }
 
-                // pochette sur toute la hauteur, découpée par les coins arrondis de la carte
+                // halo : la pochette étirée et floutée, qui s'efface vers la droite
+                Image {
+                    id: upNextGlowSrc
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: parent.width * 0.65
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    visible: false
+                    source: root.archriceUpNext.art ?? ""
+                }
+                FastBlur {
+                    id: upNextGlow
+                    anchors.fill: upNextGlowSrc
+                    source: upNextGlowSrc
+                    radius: 64
+                    transparentBorder: true
+                    visible: false
+                }
+                Rectangle {
+                    id: upNextFade
+                    anchors.fill: upNextGlowSrc
+                    visible: false
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.9) }
+                        GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0.12) }
+                        GradientStop { position: 0.85; color: "transparent" }
+                    }
+                }
+                OpacityMask {
+                    anchors.fill: upNextGlowSrc
+                    source: upNextGlow
+                    maskSource: upNextFade
+                }
+                // pochette entière et nette à gauche
                 Image {
                     id: upNextArt
                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
@@ -248,15 +283,6 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     source: root.archriceUpNext.art ?? ""
-                }
-                // fondu de la pochette vers le fond de la carte
-                Rectangle {
-                    anchors.fill: upNextArt
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.35; color: "transparent" }
-                        GradientStop { position: 1.0; color: upNextCard.color }
-                    }
                 }
                 RowLayout {
                     anchors.fill: parent
@@ -311,7 +337,7 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
 '''
 
 EDITS["modules/ii/mediaControls/MediaControls.qml"].append(
-    ("import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Widgets // ArchRice\n"))
+    ("import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Widgets // ArchRice\nimport Qt5Compat.GraphicalEffects // ArchRice\n"))
 EDITS["modules/ii/mediaControls/MediaControls.qml"].append((
     "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",
     UPNEXT + "    GlobalShortcut {\n        name: \"mediaControlsOpen\"\n",

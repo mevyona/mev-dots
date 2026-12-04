@@ -123,7 +123,8 @@ def cmd_next():
     artists = item.get("artists") or item.get("show", {}).get("publisher") or []
     artist = ", ".join(a["name"] for a in artists) if isinstance(artists, list) else str(artists)
     images = (item.get("album") or {}).get("images") or item.get("images") or []
-    art = min(images, key=lambda i: i.get("width") or 9999)["url"] if images else ""
+    # pochette ~300 px : nette sur la carte sans être lourde
+    art = min(images, key=lambda i: abs((i.get("width") or 300) - 300))["url"] if images else ""
     print(json.dumps({"title": item.get("name", ""), "artist": artist, "art": art}))
 
 
