@@ -406,6 +406,14 @@ EDITS["modules/ii/bar/BarContent.qml"] += [
      "        ScrollHint {\n            reveal: false // ArchRice\n            icon: \"volume_up\"\n"),
 ]
 
+# Lecteur : en déplaçant la barre, la bulle affiche le temps visé (1:23) au lieu d'un pourcentage
+EDITS["modules/ii/mediaControls/PlayerControl.qml"] = [(
+    "                                    value: root.player?.position / root.player?.length\n"
+    "                                    onMoved: {\n",
+    "                                    value: root.player?.position / root.player?.length\n"
+    "                                    tooltipContent: StringUtils.friendlyTimeForSeconds(value * (root.player?.length ?? 0)) // ArchRice\n"
+    "                                    onMoved: {\n")]
+
 out = []
 for rel, edits in EDITS.items():
     path = os.path.join(root, rel)
