@@ -231,6 +231,33 @@ Singleton {
             root.discardNotification(n.notificationId);
     }
 
+    // ArchRice : code de vérification (2FA) dans une notification, même règle que
+    // hypr/scripts/phone.py (find_code) ; "" s'il n'y en a pas
+    readonly property string archriceCodeKeywords: "(code|v[ée]rification|verify|verification|otp|pin|passcode|mot de passe|password|confirm|s[ée]curit[ée]|security|connexion|login|sign[- ]?in|authenti|2fa|identifiant|acc[èe]s|validation|one[- ]time|usage unique)"
+    function archriceFindCode(text) {
+        if (!text || !new RegExp(root.archriceCodeKeywords, "i").test(text)) return "";
+        const kwPos = [];
+        const kre = new RegExp(root.archriceCodeKeywords, "gi");
+        let k;
+        while ((k = kre.exec(text)) !== null) kwPos.push(k.index);
+        // 4 à 8 chiffres, éventuellement coupés (« 123 456 ») ou préfixés (« G-123456 »)
+        const cre = /(?:[A-Z]{1,3}-)?(\d{3,4}[ -]\d{3,4}|\d{4,8})/g;
+        let best = null, m;
+        while ((m = cre.exec(text)) !== null) {
+            const before = m.index > 0 ? text[m.index - 1] : "";
+            const end = m.index + m[0].length;
+            if (/[\w€$£,.]/.test(before)) continue;                      // collé à autre chose
+            if (/^[\w€$£%]/.test(text.slice(end)) || /^[.,]\d/.test(text.slice(end))) continue;
+            const code = m[1].replace(/[ -]/g, "");
+            if (code.length < 4 || code.length > 8) continue;
+            if (/^(19|20)\d\d$/.test(code)) continue;                    // une année
+            if (/stop\W{0,3}(au|to|=)?\W{0,3}$/i.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+            const dist = Math.min(...kwPos.map(p => Math.abs(m.index - p)));
+            if (best === null || dist < best[0]) best = [dist, code];
+        }
+        return best ? best[1] : "";
+    }
+
     function discardNotification(id) {
         console.log("[Notifications] Discarding notification with ID: " + id);
         const index = root.list.findIndex((notif) => notif.notificationId === id);

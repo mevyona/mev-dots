@@ -13,6 +13,12 @@ Item { // Notification item area
     id: root
     property var notificationObject
     property bool expanded: false
+    // ArchRice : boutons utiles seulement. « Copier » n'existe que pour un code de vérification
+    // (et ne copie que le code) ; s'il ne reste que la croix, elle va à droite dans la carte.
+    readonly property var archriceActions: (notificationObject?.actions ?? []).filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default")
+    readonly property string archriceCode: Notifications.archriceFindCode(
+        ((notificationObject?.summary ?? "") + "\n" + (notificationObject?.body ?? "")).replace(/<[^>]*>/g, " "))
+    readonly property bool archriceOnlyClose: archriceActions.length === 0 && archriceCode === ""
     property bool onlyNotification: false
     property real fontSize: Appearance.font.pixelSize.small
     property real padding: onlyNotification ? 0 : 8
@@ -138,6 +144,26 @@ Item { // Notification item area
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
         }
 
+        NotificationActionButton { // ArchRice : seule action → croix à droite dans la carte
+            id: archriceClose
+            visible: root.archriceOnlyClose && root.expanded
+            z: 2
+            anchors.right: parent.right
+            anchors.rightMargin: root.padding
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 30
+            implicitHeight: 30
+            urgency: notificationObject.urgency
+            onClicked: root.destroyWithAnimation()
+            contentItem: MaterialSymbol {
+                iconSize: Appearance.font.pixelSize.normal
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: Appearance.m3colors.m3onSurface
+                text: "close"
+            }
+        }
+
         ColumnLayout { // Content column
             id: contentColumn
             anchors.fill: parent
@@ -193,6 +219,7 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     Layout.fillWidth: true
+                    Layout.rightMargin: root.archriceOnlyClose ? archriceClose.width + 6 : 0 // ArchRice
                     font.pixelSize: root.fontSize
                     color: Appearance.colors.colSubtext
                     wrapMode: Text.Wrap
@@ -208,10 +235,11 @@ Item { // Notification item area
                         GlobalStates.sidebarRightOpen = false
                     }
                     
-                    PointingHandLinkHover {}
+                    PointingHandLinkHover { cursorShape: Qt.PointingHandCursor } // ArchRice : tout le texte est cliquable (ouvre l'appli)
                 }
 
                 Item {
+                    visible: !root.archriceOnlyClose // ArchRice
                     Layout.fillWidth: true
                     implicitWidth: actionsFlickable.implicitWidth
                     implicitHeight: actionsFlickable.implicitHeight
@@ -254,7 +282,7 @@ Item { // Notification item area
                                 Layout.fillWidth: true
                                 buttonText: Translation.tr("Close")
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (root.archriceActions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {
@@ -272,7 +300,7 @@ Item { // Notification item area
 
                             Repeater {
                                 id: actionRepeater
-                                model: notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default") // ArchRice : pas de bouton « Show » (le clic sur la notification le fait)
+                                model: root.archriceActions // ArchRice : pas de bouton « Show » (le clic sur la notification le fait)
                                 NotificationActionButton {
                                     id: notifAction
                                     required property var modelData
@@ -288,11 +316,12 @@ Item { // Notification item area
                             NotificationActionButton {
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (root.archriceActions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
+                                visible: root.archriceCode !== "" // ArchRice
                                 onClicked: {
-                                    Quickshell.clipboardText = notificationObject.body
+                                    Quickshell.clipboardText = root.archriceCode // ArchRice : le code seulement
                                     copyIcon.text = "inventory"
                                     copyIconTimer.restart()
                                 }
