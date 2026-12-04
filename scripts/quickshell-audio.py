@@ -3,6 +3,7 @@
 # - services/Audio.qml : le volume (barre, OSD, curseurs) suit le canal « Média » de WirePlumber
 #   (config/wireplumber/wireplumber.conf.d/archrice-audio-roles.conf) ; les canaux virtuels
 #   sont retirés des listes de périphériques ; « Notifications » apparaît dans le mélangeur.
+#   Le volume « Média » est mémorisé par sortie (écouteurs, haut-parleurs).
 # - modules/ii/sidebarRight/QuickSliders.qml : curseurs « Média » et « Notifications » à droite
 # - services/Notifications.qml : un son à chaque notification, joué avec le rôle Notification
 #   (donc sur le canal « Notifications »), sauf en Ne pas déranger.
@@ -132,6 +133,44 @@ ICONS = {
 }
 
 AUDIO.append(("import Quickshell\n", "import Quickshell\nimport Quickshell.Io // ArchRice\n"))
+
+# Protection d'end-4 contre les hausses brusques : un changement de sortie n'en est pas une
+AUDIO.append(("    Connections { // Protection against sudden volume changes\n        target: sink?.audio ?? null\n",
+              "    Connections { // Protection against sudden volume changes\n        target: sink?.audio ?? null\n"
+              "        id: archriceProtection // ArchRice\n"
+              "        onTargetChanged: lastReady = false // ArchRice : nouvelle sortie, pas une hausse\n"))
+
+# Volume « Média » mémorisé par sortie : les écouteurs retrouvent leur volume au lieu de garder
+# celui des haut-parleurs (le curseur règle le canal virtuel, commun à toutes les sorties)
+AUDIO.append(("    property real value: sink?.audio.volume ?? 0\n", """    property real value: sink?.audio.volume ?? 0
+    // ArchRice : volume « Média » mémorisé par sortie (~/.local/state/archrice/volumes.json)
+    property var archriceVolumes: ({})
+    property string archriceOutput: ""
+    FileView {
+        id: archriceVolumesFile
+        path: Quickshell.env("HOME") + "/.local/state/archrice/volumes.json"
+        onLoaded: { try { root.archriceVolumes = JSON.parse(text()); } catch (e) {} }
+    }
+    onValueChanged: if (root.archriceOutput && root.mediaSink) {
+        root.archriceVolumes[root.archriceOutput] = root.value;
+        archriceVolumesSave.restart();
+    }
+    Timer { id: archriceVolumesSave; interval: 1500; onTriggered: archriceVolumesFile.setText(JSON.stringify(root.archriceVolumes)) }
+    Timer { running: true; interval: 3000; onTriggered: if (!root.archriceOutput) root.archriceOutput = Pipewire.defaultAudioSink?.name ?? "" }
+    Connections {
+        target: Pipewire
+        function onDefaultAudioSinkChanged() {
+            const out = Pipewire.defaultAudioSink?.name ?? "";
+            if (!out || out === root.archriceOutput || !root.mediaSink?.audio) return;
+            root.archriceOutput = out;
+            const saved = root.archriceVolumes[out];
+            if (saved !== undefined) {
+                archriceProtection.lastVolume = saved; // pas un « Illegal increment »
+                root.mediaSink.audio.volume = saved;
+            }
+        }
+    }
+"""))
 
 results = [patch("services/Audio.qml", AUDIO), patch("services/Notifications.qml", NOTIF),
            patch("modules/ii/sidebarRight/QuickSliders.qml", SLIDERS)]
