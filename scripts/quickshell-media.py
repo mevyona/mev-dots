@@ -249,6 +249,15 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
                     asynchronous: true
                     source: root.archriceUpNext.art ?? ""
                 }
+                // fondu de la pochette vers le fond de la carte
+                Rectangle {
+                    anchors.fill: upNextArt
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.35; color: "transparent" }
+                        GradientStop { position: 1.0; color: upNextCard.color }
+                    }
+                }
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 10
