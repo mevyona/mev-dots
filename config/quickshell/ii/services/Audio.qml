@@ -104,10 +104,14 @@ Singleton {
         objects: [sink, source, notificationSink, Pipewire.defaultAudioSink] // ArchRice
     }
 
+    Connections { // ArchRice : nouvelle sortie → son volume n'est pas une « hausse » à bloquer
+        target: archriceProtection
+        function onTargetChanged() { archriceProtection.lastReady = false; }
+    }
+
     Connections { // Protection against sudden volume changes
         target: sink?.audio ?? null
         id: archriceProtection // ArchRice
-        onTargetChanged: lastReady = false // ArchRice : nouvelle sortie, pas une hausse
         property bool lastReady: false
         property real lastVolume: 0
         function onVolumeChanged() {

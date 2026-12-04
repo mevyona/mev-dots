@@ -153,6 +153,8 @@ MouseArea { // Notification group area
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) 
                 root.destroyWithAnimation();
+            else if (mouse.button === Qt.LeftButton) // ArchRice : ouvre l'appli (notification la plus récente)
+                Notifications.archriceOpen(root.notifications[root.notificationCount - 1]);
         }
 
         onDraggingChanged: () => {

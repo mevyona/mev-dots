@@ -8,28 +8,10 @@ import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
-import Quickshell.Wayland // ArchRice
 
 Item { // Notification item area
     id: root
     property var notificationObject
-    // ArchRice : ouvrir l'appli de la notification (clic gauche)
-    readonly property var archriceAliases: ({ "discord": ["discord", "vesktop", "equibop", "webcord", "legcord"] })
-    function archriceOpen() {
-        const n = root.notificationObject;
-        if (!n) return;
-        const keys = [n.notification?.desktopEntry, n.appName].filter(k => !!k).map(k => k.toLowerCase());
-        const names = keys.flatMap(k => root.archriceAliases[k] ?? [k]);
-        const win = ToplevelManager.toplevels.values.find(t => {
-            const id = (t.appId ?? "").toLowerCase();
-            return id && names.some(k => id === k || id.includes(k) || k.includes(id));
-        });
-        if (win) win.activate();
-        if ((n.actions ?? []).some(a => a.identifier === "default"))
-            Notifications.attemptInvokeAction(n.notificationId, "default");
-        else
-            Notifications.discardNotification(n.notificationId);
-    }
     property bool expanded: false
     property bool onlyNotification: false
     property real fontSize: Appearance.font.pixelSize.small
@@ -92,7 +74,7 @@ Item { // Notification item area
             if (mouse.button === Qt.MiddleButton) {
                 root.destroyWithAnimation();
             }
-            else if (mouse.button === Qt.LeftButton) root.archriceOpen(); // ArchRice
+            else if (mouse.button === Qt.LeftButton) Notifications.archriceOpen(root.notificationObject); // ArchRice
         }
 
         onDraggingChanged: () => {

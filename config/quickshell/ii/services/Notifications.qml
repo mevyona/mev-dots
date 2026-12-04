@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Wayland // ArchRice
 
 /**
  * Provides extra features not in Quickshell.Services.Notifications:
@@ -210,6 +211,24 @@ Singleton {
 
     function markAllRead() {
         root.unread = 0;
+    }
+
+    // ArchRice : clic sur une notification → met l'appli au premier plan et lance son action
+    // par défaut (ex. ouvrir la conversation Discord), sinon ferme la notification
+    readonly property var archriceAliases: ({ "discord": ["discord", "vesktop", "equibop", "webcord", "legcord"] })
+    function archriceOpen(n) {
+        if (!n) return;
+        const keys = [n.notification?.desktopEntry, n.appName].filter(k => !!k).map(k => k.toLowerCase());
+        const names = keys.flatMap(k => root.archriceAliases[k] ?? [k]);
+        const win = ToplevelManager.toplevels.values.find(t => {
+            const id = (t.appId ?? "").toLowerCase();
+            return id && names.some(k => id === k || id.includes(k) || k.includes(id));
+        });
+        if (win) win.activate();
+        if ((n.actions ?? []).some(a => a.identifier === "default"))
+            root.attemptInvokeAction(n.notificationId, "default");
+        else
+            root.discardNotification(n.notificationId);
     }
 
     function discardNotification(id) {
