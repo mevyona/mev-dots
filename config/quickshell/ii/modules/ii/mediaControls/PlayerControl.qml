@@ -104,6 +104,13 @@ Item { // Player instance
         color: ColorUtils.applyAlpha(blendedColors.colLayer0, 1)
         radius: root.radius
 
+        // ArchRice : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: MprisController.archriceFocusPlayer(root.player)
+        }
+
         layer.enabled: true
         layer.effect: OpacityMask {
             maskSource: Rectangle {

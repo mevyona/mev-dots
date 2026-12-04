@@ -9,6 +9,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Wayland // ArchRice
+import qs // ArchRice
 import qs.modules.common
 
 /**
@@ -185,4 +187,19 @@ Singleton {
 		function previous(): void { root.previous(); }
 		function next(): void { root.next(); }
 	}
+
+    // ArchRice : met au premier plan l'appli qui joue (Spotify, navigateur…) et ferme le panneau
+    function archriceFocusPlayer(player) {
+        const p = player ?? root.activePlayer;
+        if (!p) return;
+        const bus = (p.dbusName ?? "").replace("org.mpris.MediaPlayer2.", "").split(".")[0];
+        const keys = [p.desktopEntry, p.identity, bus].filter(k => !!k).map(k => k.toLowerCase());
+        const win = ToplevelManager.toplevels.values.find(t => {
+            const id = (t.appId ?? "").toLowerCase();
+            return id && keys.some(k => id === k || id.includes(k) || k.includes(id));
+        });
+        if (!win) return;
+        win.activate();
+        GlobalStates.mediaControlsOpen = false;
+    }
 }
