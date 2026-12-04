@@ -25,6 +25,8 @@ EDITS = {
     # Barre du haut : le compteur de non lues d'end-4 (sur la cloche) passe en pastille rouge
     # (le nombre est activé par bar.indicators.notifications.showUnreadCount dans config.json)
     "modules/ii/bar/NotificationUnreadCount.qml": [
+        ("    iconSize: Appearance.font.pixelSize.larger\n",
+         "    iconSize: Appearance.font.pixelSize.larger\n    fill: 1 // ArchRice : cloche pleine\n"),
         ("        radius: Appearance.rounding.full\n        color: Appearance.colors.colOnLayer0\n",
          "        radius: Appearance.rounding.full\n        color: \"#e5484d\" // ArchRice : badge rouge\n"),
         ("            color: Appearance.colors.colLayer0\n            text: Notifications.unread\n",
