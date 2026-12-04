@@ -10,7 +10,6 @@ import qs.modules.common.functions
 import qs.modules.common.panels.lock
 import qs.modules.ii.bar as Bar
 import qs.modules.ii.mediaControls as Media // ArchRice
-import qs.modules.ii.onScreenDisplay.indicators as Osd // ArchRice
 import Quickshell
 import Quickshell.Services.SystemTray
 
@@ -97,36 +96,6 @@ MouseArea {
     //         text: "[[ DEBUG BYPASS ]]"
     //     }
     // }
-
-    // ArchRice : indicateur de volume. La notif de volume habituelle est une fenêtre à part, que
-    // l'écran verrouillé recouvre : on affiche le même indicateur ici (les touches restent actives)
-    property bool archriceVolumeShown: false
-    Timer {
-        id: archriceVolumeTimer
-        interval: Config.options.osd.timeout
-        onTriggered: root.archriceVolumeShown = false
-    }
-    function archriceShowVolume() {
-        if (!Audio.ready) return;
-        root.archriceVolumeShown = true;
-        archriceVolumeTimer.restart();
-    }
-    Connections {
-        target: Audio.sink?.audio ?? null
-        function onVolumeChanged() { root.archriceShowVolume(); }
-        function onMutedChanged() { root.archriceShowVolume(); }
-    }
-    Osd.VolumeIndicator {
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            top: parent.top
-            topMargin: root.archriceVolumeShown ? 16 : 0
-        }
-        opacity: root.archriceVolumeShown ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on anchors.topMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    }
 
     // ArchRice : lecteur Spotify (comme sur l'écran de verrouillage de Windows), au-dessus du mot de
     // passe ; seulement Spotify, et seulement quand il est ouvert
