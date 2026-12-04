@@ -219,7 +219,7 @@ Singleton {
     function archriceOpen(n) {
         if (!n) return;
         const keys = [n.notification?.desktopEntry, n.appName].filter(k => !!k).map(k => k.toLowerCase());
-        const names = keys.flatMap(k => root.archriceAliases[k] ?? [k]);
+        const names = keys.reduce((all, k) => all.concat(root.archriceAliases[k] ?? [k]), []); // (pas de flatMap dans Qt)
         const win = ToplevelManager.toplevels.values.find(t => {
             const id = (t.appId ?? "").toLowerCase();
             return id && names.some(k => id === k || id.includes(k) || k.includes(id));

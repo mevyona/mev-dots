@@ -145,7 +145,7 @@ MouseArea { // Notification group area
         preventStealing: root.popup // ArchRice : la liste ne vole plus le glissement vertical
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
-        onPressed: {
+        onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) 
                 root.toggleExpanded();
         }
