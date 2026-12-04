@@ -296,18 +296,7 @@ MouseArea {
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
 
-        IconAndTextPair {
-            visible: Battery.available
-            icon: Battery.isCharging ? "bolt" : "battery_android_full"
-            text: Math.round(Battery.percentage * 100)
-            color: (Battery.isLow && !Battery.isCharging) ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
-        }
 
-        IconToolbarButton {
-            id: sleepButton
-            onClicked: Session.suspend()
-            text: "dark_mode"
-        }
 
         PasswordGuardedIconToolbarButton {
             id: powerButton
@@ -315,11 +304,6 @@ MouseArea {
             targetAction: LockContext.ActionEnum.Poweroff
         }
 
-        PasswordGuardedIconToolbarButton {
-            id: rebootButton
-            text: "restart_alt"
-            targetAction: LockContext.ActionEnum.Reboot
-        }
     }
 
     component PasswordGuardedIconToolbarButton: IconToolbarButton {

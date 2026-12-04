@@ -56,12 +56,12 @@ Item {
         id: covers
         anchors.fill: parent
         layer.enabled: true
-        layer.textureSize: Qt.size(64, 36) // rendu minuscule puis agrandi : couleurs fondues
+        layer.textureSize: Qt.size(240, 135) // rendu réduit puis agrandi : couleurs fondues
         layer.smooth: true
         layer.effect: MultiEffect {
             blurEnabled: true
             blurMax: 64
-            blur: 1.0
+            blur: 0.6 // flou modéré : on devine encore la pochette
             saturation: 0.25
             brightness: -0.12
         }
@@ -69,7 +69,7 @@ Item {
             id: coverA
             anchors.fill: parent
             fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(64, 64) // toute petite : agrandie puis floutée, elle devient très douce
+            sourceSize: Qt.size(200, 200) // petite : agrandie puis floutée
             asynchronous: true
             cache: false
             opacity: 0
@@ -79,7 +79,7 @@ Item {
             id: coverB
             anchors.fill: parent
             fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(64, 64)
+            sourceSize: Qt.size(200, 200)
             asynchronous: true
             cache: false
             opacity: 0

@@ -70,11 +70,11 @@ Rectangle {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(root.now, "hh:mm")
+            text: Qt.formatTime(root.now, "h:mm AP") // même format que l'écran de verrouillage (time.format)
             color: config.colText
             font.family: root.fontMain
             font.pixelSize: 90 * root.s
-            font.variableAxes: ({ "wght": 350, "wdth": 100, "ROND": 0 })
+            font.variableAxes: ({ "wght": 700, "wdth": 100, "ROND": 0 })
             style: Text.Raised
             styleColor: "#40000000"
         }
@@ -113,7 +113,7 @@ Rectangle {
         }
     }
 
-    // --- Barre du bas : trois pastilles ---------------------------------------------------
+    // --- Barre du bas : mot de passe et arrêt (comme l'écran de verrouillage) ---------------
     component Pill: Rectangle {
         height: 56 * root.s
         radius: height / 2
@@ -237,7 +237,7 @@ Rectangle {
         }
     }
 
-    // Droite : veille, arrêt, redémarrage
+    // Droite : arrêt
     Pill {
         anchors.left: centerPill.right
         anchors.leftMargin: 12 * root.s
@@ -248,57 +248,8 @@ Rectangle {
             id: rightRow
             anchors.centerIn: parent
             spacing: 2 * root.s
-            Row {
-                visible: root.batteryLevel >= 0
-                height: 56 * root.s
-                spacing: 4 * root.s
-                rightPadding: 8 * root.s
-                Icon {
-                    height: parent.height
-                    text: root.batteryCharging ? "bolt" : "battery_android_full"
-                    color: root.batteryLow ? config.colError : config.colPillText
-                }
-                Label {
-                    height: parent.height
-                    text: root.batteryLevel
-                    color: root.batteryLow ? config.colError : config.colPillText
-                }
-            }
-            IconButton { icon: "dark_mode"; visible: sddm.canSuspend; onClicked: sddm.suspend() }
             IconButton { icon: "power_settings_new"; visible: sddm.canPowerOff; onClicked: sddm.powerOff() }
-            IconButton { icon: "restart_alt"; visible: sddm.canReboot; onClicked: sddm.reboot() }
         }
-    }
-
-    // Batterie lue dans /sys (nécessite QML_XHR_ALLOW_FILE_READ=1, réglé dans sddm.conf)
-    property int batteryLevel: -1
-    property bool batteryCharging: false
-    readonly property bool batteryLow: batteryLevel >= 0 && batteryLevel <= 20 && !batteryCharging
-
-    function readSys(path) {
-        try {
-            const xhr = new XMLHttpRequest();
-            xhr.open("GET", "file://" + path, false);
-            xhr.send();
-            return xhr.responseText ? xhr.responseText.trim() : "";
-        } catch (e) {
-            return "";
-        }
-    }
-    function updateBattery() {
-        for (const name of ["BAT0", "BAT1", "BAT2", "BATT"]) {
-            const cap = readSys("/sys/class/power_supply/" + name + "/capacity");
-            if (cap !== "" && !isNaN(parseInt(cap))) {
-                root.batteryLevel = parseInt(cap);
-                root.batteryCharging = readSys("/sys/class/power_supply/" + name + "/status") === "Charging";
-                return;
-            }
-        }
-        root.batteryLevel = -1;
-    }
-    Timer {
-        interval: 30000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: root.updateBattery()
     }
 
     function tryLogin() {

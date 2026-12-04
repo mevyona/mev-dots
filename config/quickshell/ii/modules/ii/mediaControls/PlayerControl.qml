@@ -111,7 +111,7 @@ Item { // Player instance
         MouseArea {
             anchors.fill: parent
             enabled: root.archriceClickToFocus
-            cursorShape: Qt.PointingHandCursor
+            cursorShape: root.archriceClickToFocus ? Qt.PointingHandCursor : Qt.ArrowCursor // flèche sur l'écran verrouillé
             onClicked: MprisController.archriceFocusPlayer(root.player)
         }
 
