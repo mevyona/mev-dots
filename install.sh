@@ -117,7 +117,7 @@ cd "$REPO_DIR" || die "Le dépôt $REPO_DIR a disparu pendant l'installation."
 info "Paquets de base"
 run "Paquets de base (pacman)" sudo pacman -S --needed --noconfirm \
     nvidia-open nvidia-utils \
-    wofi rofi rofi-emoji nautilus kitty fish fastfetch discord python python-pip unzip \
+    wofi rofi rofi-emoji nautilus xdg-desktop-portal-gnome kitty fish fastfetch discord python python-pip unzip \
     rog-control-center papirus-icon-theme noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd \
     || die "Les paquets de base n'ont pas pu être installés."
 
@@ -304,6 +304,9 @@ run "Config rofi" bash -c 'rm -rf ~/.config/rofi && mkdir -p ~/.config/rofi && c
 
 info "Config fish"
 run "Config fish" bash -c 'rm -rf ~/.config/fish && cp -r ./config/fish ~/.config/'
+
+# Portails : « Ouvrir un fichier » avec le sélecteur de Nautilus
+mkdir -p ~/.config/xdg-desktop-portal && cp ./config/xdg-desktop-portal/hyprland-portals.conf ~/.config/xdg-desktop-portal/
 
 # fastfetch ; « ff » (fonction fish) affiche une image au hasard de ~/Pictures/fastfetch
 mkdir -p ~/.config/fastfetch ~/Pictures/fastfetch && cp -r ./config/fastfetch/. ~/.config/fastfetch/
