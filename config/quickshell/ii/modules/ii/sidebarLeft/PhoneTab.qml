@@ -441,7 +441,7 @@ Item {
                     Layout.fillHeight: false
                     implicitHeight: 34
                     implicitWidth: 34
-                    text: "ring_volume"
+                    text: "notifications_active" // ring_volume paraissait plus bas que les autres
                     enabled: phoneTab.online
                     onClicked: phoneTab.phone(["ring"])
                     StyledToolTip { text: Translation.tr("Ring the phone") }
