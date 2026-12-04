@@ -120,6 +120,10 @@ EDITS["modules/common/widgets/NotificationGroup.qml"] += [
          "        }\n"
          "    }\n"
          "    Timer { id: archriceWheelReset; interval: 300; onTriggered: root.archriceWheelAcc = 0 }\n"
+         "    Connections {\n"
+         "        target: dragManager\n"
+         "        function onDraggingChanged() { if (root.popup) GlobalStates.archriceNotifSwiping = dragManager.dragging }\n"
+         "    }\n"
          "\n"
          "    function toggleExpanded() {\n"),
         ("        radius: Appearance.rounding.normal\n        anchors.leftMargin: root.xOffset\n",
@@ -131,6 +135,39 @@ EDITS["modules/common/widgets/NotificationGroup.qml"] += [
          "        }\n"
          "        opacity: 1 + Math.min(0, root.archriceUpY) / Math.max(1, root.height + 30)\n"),
 ]
+
+# Pendant qu'on fait glisser une bulle, la souris passe sur la barre (l'horloge est juste
+# au-dessus) : les infobulles de la barre restent fermées jusqu'à ce que la souris quitte
+# l'élément survolé
+EDITS["GlobalStates.qml"] = [(
+    "    property bool archricePopupHovered: false\n",
+    "    property bool archricePopupHovered: false\n"
+    "    property bool archriceNotifSwiping: false // ArchRice : bulle de notification en glissement\n",
+)]
+# (le suivi du glissement est dans le bloc « disparition vers le haut » ci-dessus)
+EDITS["modules/common/widgets/NotificationGroup.qml"].append(
+    ("import qs.services\n", "import qs // ArchRice\nimport qs.services\n"))
+EDITS["modules/ii/bar/StyledPopup.qml"] = [
+    ("import qs.modules.common\n", "import qs // ArchRice\nimport qs.modules.common\n"),
+    (
+    "    active: hoverTarget && hoverTarget.containsMouse\n",
+    "    active: hoverTarget && hoverTarget.containsMouse && !archriceBlocked\n"
+    "    // ArchRice : pas d'infobulle quand la souris arrive en faisant glisser une notification\n"
+    "    property bool archriceBlocked: false\n"
+    "    Connections {\n"
+    "        target: GlobalStates\n"
+    "        function onArchriceNotifSwipingChanged() {\n"
+    "            if (GlobalStates.archriceNotifSwiping) root.archriceBlocked = true;\n"
+    "            else if (!(root.hoverTarget?.containsMouse ?? false)) root.archriceBlocked = false;\n"
+    "        }\n"
+    "    }\n"
+    "    Connections {\n"
+    "        target: root.hoverTarget\n"
+    "        function onContainsMouseChanged() {\n"
+    "            if (!root.hoverTarget.containsMouse && !GlobalStates.archriceNotifSwiping) root.archriceBlocked = false;\n"
+    "        }\n"
+    "    }\n",
+)]
 
 out = []
 for rel, edits in EDITS.items():
