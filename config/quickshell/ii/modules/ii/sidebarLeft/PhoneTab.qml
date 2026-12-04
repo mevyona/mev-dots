@@ -28,17 +28,38 @@ Item {
     property var openThread: null      // conversation ouverte (dernier message du fil)
     property bool composing: false     // écran « nouveau message »
     property bool loadingThread: false
+    property string view: "messages"   // liste affichée : « messages » ou « notifications »
+    property var phoneNotifs: []       // notifications affichées sur le téléphone
+    property string replyingTo: ""     // notification à laquelle on répond
+    property bool dropHover: false     // fichier glissé au-dessus de l'onglet
     readonly property bool online: status.available === true && status.reachable === true
     readonly property bool writing: openThread !== null || composing
     // La barre peut recréer ses onglets : seul l'onglet réellement affiché, barre ouverte, travaille
     readonly property bool active: SwipeView.view !== null && GlobalStates.sidebarLeftOpen
-    onActiveChanged: if (active) { refreshStatus(); refreshThreads(); }
+    onActiveChanged: if (active) { refreshStatus(); refreshThreads(); refreshNotifs(); }
 
     function phone(args) {
         Quickshell.execDetached(["python3", "-I", phoneTab.script, ...args]);
     }
     function refreshStatus() { if (!statusProc.running) statusProc.running = true; }
     function refreshThreads() { if (!threadsProc.running) threadsProc.running = true; }
+    function refreshNotifs() { if (!notifsProc.running) notifsProc.running = true; }
+    // Notification effacée ou réponse envoyée : retirée tout de suite, la liste se recharge ensuite
+    function dismissNotif(n) {
+        phoneTab.phoneNotifs = phoneTab.phoneNotifs.filter(x => x.id !== n.id);
+        phone(["dismiss", String(n.id)]);
+    }
+    function replyNotif(n, text) {
+        if (text.trim() === "") return;
+        phone(["notif-reply", String(n.id), text]);
+        phoneTab.replyingTo = "";
+        phoneTab.refreshNotifs();
+    }
+    // Fichiers envoyés au téléphone (dossier Téléchargements), par le bouton ou un glisser-déposer
+    function shareFiles(files) {
+        const list = files.map(f => decodeURIComponent(String(f).replace(/^file:\/\//, ""))).filter(f => f !== "");
+        if (list.length > 0) phone(["share", ...list]);
+    }
     function loadThread() {
         if (!phoneTab.openThread) return;
         threadProc.command = ["python3", "-I", phoneTab.script, "thread", String(phoneTab.openThread.thread), "40"];
@@ -234,6 +255,23 @@ Item {
         }
     }
     Process {
+        id: notifsProc
+        command: ["python3", "-I", phoneTab.script, "notifications"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { phoneTab.phoneNotifs = JSON.parse(text); } catch (e) {} }
+        }
+    }
+    Process {
+        id: sharePickProc
+        command: ["zenity", "--file-selection", "--multiple", "--separator=\n", "--title=Envoyer au téléphone"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                phoneTab.shareFiles(text.split("\n").filter(f => f.trim() !== ""));
+                GlobalStates.sidebarLeftOpen = true;
+            }
+        }
+    }
+    Process {
         id: contactsProc
         command: ["python3", "-I", phoneTab.script, "contacts"]
         stdout: StdioCollector {
@@ -280,6 +318,8 @@ Item {
                 if (line === "sms") {
                     phoneTab.refreshThreads();
                     if (phoneTab.openThread && !phoneTab.loadingThread) phoneTab.loadThread();
+                } else if (line === "notifs") {
+                    phoneTab.refreshNotifs();
                 } else if (line === "status") {
                     phoneTab.refreshStatus();
                 }
@@ -366,6 +406,42 @@ Item {
     Timer { id: reloadTimer; interval: 2500; onTriggered: { phoneTab.refreshThreads(); phoneTab.loadThread(); } }
     Timer { interval: 60000; running: phoneTab.active; repeat: true; onTriggered: phoneTab.refreshStatus() }
 
+    // Fichiers glissés sur l'onglet (depuis Nautilus…) : envoyés au téléphone
+    DropArea {
+        anchors.fill: parent
+        z: 100
+        enabled: phoneTab.online
+        onEntered: drag => { phoneTab.dropHover = drag.hasUrls; }
+        onExited: phoneTab.dropHover = false
+        onDropped: drop => {
+            phoneTab.dropHover = false;
+            if (drop.hasUrls) phoneTab.shareFiles(drop.urls);
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 6
+            visible: phoneTab.dropHover
+            radius: Appearance.rounding.normal
+            color: Appearance.colors.colPrimaryContainer
+            opacity: 0.95
+            border.width: 2
+            border.color: Appearance.colors.colPrimary
+            ColumnLayout {
+                anchors.centerIn: parent
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "upload_file"
+                    iconSize: 48
+                    color: Appearance.colors.colOnPrimaryContainer
+                }
+                StyledText {
+                    text: Translation.tr("Drop to send to the phone")
+                    color: Appearance.colors.colOnPrimaryContainer
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
@@ -437,6 +513,16 @@ Item {
                     }
                 }
                 IconToolbarButton {
+                    // Envoyer des fichiers au téléphone (on peut aussi les glisser sur l'onglet)
+                    Layout.fillHeight: false
+                    implicitHeight: 34
+                    implicitWidth: 34
+                    text: "upload_file"
+                    enabled: phoneTab.online && !sharePickProc.running
+                    onClicked: { GlobalStates.sidebarLeftOpen = false; sharePickProc.running = true; }
+                    StyledToolTip { text: Translation.tr("Send files to the phone") }
+                }
+                IconToolbarButton {
                     // ToolbarButton remplit la hauteur par défaut : taille fixe ici
                     Layout.fillHeight: false
                     implicitHeight: 34
@@ -468,12 +554,55 @@ Item {
             }
         }
 
+        // --- Messages / Notifications -----------------------------------------------------
+        RowLayout {
+            visible: !phoneTab.writing
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: [
+                    { key: "messages", icon: "chat", label: Translation.tr("Messages") },
+                    { key: "notifications", icon: "notifications", label: Translation.tr("Notifications") },
+                ]
+                delegate: RippleButton {
+                    id: tabButton
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    buttonRadius: Appearance.rounding.full
+                    toggled: phoneTab.view === modelData.key
+                    colBackground: Appearance.colors.colLayer2
+                    onClicked: {
+                        phoneTab.view = modelData.key;
+                        if (modelData.key === "notifications") phoneTab.refreshNotifs();
+                    }
+                    contentItem: Item {
+                      RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        MaterialSymbol {
+                            text: tabButton.modelData.icon
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: tabButton.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        }
+                        StyledText {
+                            text: tabButton.modelData.label
+                                + (tabButton.modelData.key === "notifications" && phoneTab.phoneNotifs.length > 0
+                                   ? ` (${phoneTab.phoneNotifs.length})` : "")
+                            color: tabButton.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                        }
+                      }
+                    }
+                }
+            }
+        }
+
         // --- Liste des conversations ------------------------------------------------------
         ListView {
             id: threadList
             flickDeceleration: 1800
             maximumFlickVelocity: 6000
-            visible: !phoneTab.writing
+            visible: !phoneTab.writing && phoneTab.view === "messages"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -566,6 +695,127 @@ Item {
                 anchors.centerIn: parent
                 visible: threadList.count === 0
                 text: phoneTab.online ? Translation.tr("No messages yet") : ""
+                color: Appearance.colors.colSubtext
+            }
+        }
+
+        // --- Notifications du téléphone ---------------------------------------------------
+        ListView {
+            id: notifList
+            flickDeceleration: 1800
+            maximumFlickVelocity: 6000
+            visible: !phoneTab.writing && phoneTab.view === "notifications"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: 6
+            model: phoneTab.phoneNotifs
+            MouseArea {
+                parent: notifList
+                anchors.fill: parent
+                z: 10
+                acceptedButtons: Qt.NoButton
+                onWheel: ev => phoneTab.kineticWheel(notifList, "notifList", ev)
+            }
+            ScrollBar.vertical: StyledScrollBar {}
+
+            delegate: Rectangle {
+                id: notifCard
+                required property var modelData
+                readonly property bool replying: phoneTab.replyingTo === String(modelData.id)
+                width: notifList.width
+                implicitHeight: notifCol.implicitHeight + 20
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+
+                ColumnLayout {
+                    id: notifCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                    spacing: 4
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Image {
+                            visible: notifCard.modelData.icon !== ""
+                            source: notifCard.modelData.icon !== "" ? "file://" + encodeURI(notifCard.modelData.icon.replace(/^file:\/\//, "")) : ""
+                            sourceSize.width: 40
+                            sourceSize.height: 40
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            fillMode: Image.PreserveAspectFit
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: notifCard.modelData.app
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                        }
+                        IconToolbarButton {
+                            visible: notifCard.modelData.replyable
+                            Layout.fillHeight: false
+                            implicitHeight: 28
+                            implicitWidth: 28
+                            text: "reply"
+                            onClicked: {
+                                phoneTab.replyingTo = notifCard.replying ? "" : String(notifCard.modelData.id);
+                                if (phoneTab.replyingTo !== "") Qt.callLater(() => notifReplyField.forceActiveFocus());
+                            }
+                            StyledToolTip { text: Translation.tr("Reply") }
+                        }
+                        IconToolbarButton {
+                            visible: notifCard.modelData.dismissable
+                            Layout.fillHeight: false
+                            implicitHeight: 28
+                            implicitWidth: 28
+                            text: "close"
+                            onClicked: phoneTab.dismissNotif(notifCard.modelData)
+                            StyledToolTip { text: Translation.tr("Dismiss on the phone") }
+                        }
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        text: notifCard.modelData.title
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnLayer2
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                        text: notifCard.modelData.text
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                    }
+                    RowLayout {
+                        visible: notifCard.replying
+                        Layout.fillWidth: true
+                        spacing: 6
+                        ToolbarTextField {
+                            id: notifReplyField
+                            Layout.fillWidth: true
+                            placeholderText: Translation.tr("Reply…")
+                            onAccepted: { phoneTab.replyNotif(notifCard.modelData, text); text = ""; }
+                        }
+                        IconToolbarButton {
+                            Layout.fillHeight: false
+                            implicitHeight: 34
+                            implicitWidth: 34
+                            text: "send"
+                            onClicked: { phoneTab.replyNotif(notifCard.modelData, notifReplyField.text); notifReplyField.text = ""; }
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                anchors.centerIn: parent
+                visible: notifList.count === 0
+                text: phoneTab.online ? Translation.tr("No notifications on the phone") : ""
                 color: Appearance.colors.colSubtext
             }
         }

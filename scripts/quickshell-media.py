@@ -84,6 +84,21 @@ EDITS = {
                 Layout.maximumWidth: 260
                 // (BarGroup n'accepte que des éléments visuels : minuteur et survol vivent ici)
                 Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
+                // fine ligne de progression du morceau, en bas de la pastille
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 13 }
+                    height: 2
+                    radius: 1
+                    color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.85)
+                    visible: (MprisController.activePlayer?.length ?? 0) > 0
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        radius: 1
+                        color: Appearance.colors.colPrimary
+                        width: parent.width * Math.max(0, Math.min(1, (MprisController.activePlayer?.position ?? 0) / Math.max(1, MprisController.activePlayer?.length ?? 1)))
+                        Behavior on width { NumberAnimation { duration: 400 } }
+                    }
+                }
                 // survol : ouvre le lecteur (pas pendant/juste après le glissement d'une notification)
                 HoverHandler { onHoveredChanged: GlobalStates.archriceMediaHovered = hovered }
             }
@@ -248,41 +263,6 @@ UPNEXT = r'''    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spot
                     onClicked: root.archriceUpNextShown = false
                 }
 
-                // halo : la pochette étirée et floutée, qui s'efface vers la droite
-                Image {
-                    id: upNextGlowSrc
-                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                    width: parent.width * 0.65
-                    fillMode: Image.Stretch
-                    asynchronous: true
-                    visible: false
-                    source: root.archriceUpNext.art ?? ""
-                }
-                FastBlur {
-                    id: upNextGlow
-                    anchors.fill: upNextGlowSrc
-                    source: upNextGlowSrc
-                    radius: 64
-                    transparentBorder: true
-                    visible: false
-                }
-                Rectangle {
-                    id: upNextFade
-                    anchors.fill: upNextGlowSrc
-                    visible: false
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.9) }
-                        GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.45) }
-                        GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0.12) }
-                        GradientStop { position: 0.85; color: "transparent" }
-                    }
-                }
-                OpacityMask {
-                    anchors.fill: upNextGlowSrc
-                    source: upNextGlow
-                    maskSource: upNextFade
-                }
                 // pochette entière et nette à gauche
                 Image {
                     id: upNextArt

@@ -288,6 +288,8 @@ run "KDE Connect en arrière-plan" bash -c 'mkdir -p ~/.config/systemd/user \
     && cp ./config/systemd/user/archrice-kdeconnect.service ~/.config/systemd/user/ \
     && systemctl --user daemon-reload \
     && systemctl --user enable archrice-kdeconnect.service'
+# Commandes du PC lançables depuis le téléphone (verrouiller, veille, musique, son)
+python3 -I ~/.config/hypr/scripts/phone.py setup-commands >/dev/null || true
 
 # Appli « Messages (RCS) » : Google Messages pour le Web dans sa propre fenêtre
 mkdir -p ~/.local/share/applications && cp ./config/applications/*.desktop ~/.local/share/applications/

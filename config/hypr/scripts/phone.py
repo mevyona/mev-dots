@@ -14,7 +14,13 @@
 #   phone.py recent-images       images récentes de ~/Pictures et ~/Downloads (JSON)
 #   phone.py ring                faire sonner le téléphone
 #   phone.py refresh             redemander les conversations au téléphone
-#   phone.py watch               une ligne « sms » ou « status » à chaque changement
+#   phone.py watch               une ligne « sms », « notifs » ou « status » à chaque changement
+#   phone.py notifications       notifications affichées sur le téléphone (JSON)
+#   phone.py dismiss ID          effacer une notification du téléphone
+#   phone.py notif-reply ID TEXTE  répondre à une notification (messageries qui le permettent)
+#   phone.py share FICHIER…      envoyer des fichiers au téléphone (dossier Téléchargements)
+#   phone.py setup-commands      commandes du PC lançables depuis le téléphone (KDE Connect → Commandes)
+#   phone.py codes               (tâche de fond) aussi : alertes batterie du téléphone (≤ 15 %, 100 %)
 import base64
 import glob
 import json
@@ -27,6 +33,7 @@ import time
 
 BUS = "org.kde.kdeconnect"
 CONV = "org.kde.kdeconnect.device.conversations"
+NOTIFS = "org.kde.kdeconnect.device.notifications"
 
 
 def run(*args, timeout=10):
@@ -467,6 +474,88 @@ def cmd_refresh():
         call(dev_id, CONV, "requestAllConversationThreads")
 
 
+def cmd_notifications():
+    """Notifications du téléphone, les plus récentes d'abord (KDE Connect les numérote dans l'ordre)."""
+    dev_id, _, reachable = device()
+    if not dev_id or not reachable:
+        return out([])
+    try:
+        ids = json.loads(call(dev_id, NOTIFS, "activeNotifications", plugin="notifications"))["data"][0]
+    except (ValueError, KeyError, IndexError):
+        return out([])
+    items = []
+    for nid in ids:
+        raw = run("busctl", "--user", "--json=short", "call", BUS, path(dev_id, f"notifications/{nid}"),
+                  "org.freedesktop.DBus.Properties", "GetAll", "s", NOTIFS + ".notification")
+        try:
+            props = {k: v["data"] for k, v in json.loads(raw)["data"][0].items()}
+        except (ValueError, KeyError, IndexError):
+            continue
+        if props.get("silent"):
+            continue  # notifications « silencieuses » (en cours, lecteur…) : pas dans la liste
+        icon = props.get("iconPath", "") if props.get("hasIcon") else ""
+        items.append({
+            "id": nid,
+            "app": props.get("appName", ""),
+            "title": props.get("title", ""),
+            "text": props.get("text", "") or props.get("ticker", ""),
+            "icon": icon if icon and os.path.exists(icon.replace("file://", "")) else "",
+            "dismissable": bool(props.get("dismissable", True)),
+            "replyable": bool(props.get("replyId", "")),
+        })
+    items.sort(key=lambda n: int(n["id"]) if str(n["id"]).isdigit() else 0, reverse=True)
+    out(items)
+
+
+def cmd_dismiss(nid):
+    dev_id, _, _ = device()
+    if dev_id:
+        call(dev_id, NOTIFS + ".notification", "dismiss", plugin=f"notifications/{nid}")
+
+
+def cmd_notif_reply(nid, text):
+    dev_id, _, _ = device()
+    if dev_id:
+        call(dev_id, NOTIFS + ".notification", "sendReply", "s", text, plugin=f"notifications/{nid}")
+
+
+def cmd_share(files):
+    dev_id, _, _ = device()
+    urls = ["file://" + os.path.abspath(f) for f in files if os.path.isfile(f)]
+    if dev_id and urls:
+        call(dev_id, "org.kde.kdeconnect.device.share", "shareUrls", "as", len(urls), *urls, plugin="share")
+        names = ", ".join(os.path.basename(u) for u in urls[:3]) + ("…" if len(urls) > 3 else "")
+        run("notify-send", "-a", "Phone", "-i", "smartphone", "Envoyé au téléphone", names)
+
+
+# Commandes du PC que le téléphone peut lancer (appli KDE Connect → « Exécuter une commande »)
+PC_COMMANDS = [
+    ("archrice-lock", "Verrouiller le PC", "qs -c ii ipc call lock activate"),
+    ("archrice-suspend", "Mettre le PC en veille", "systemctl suspend"),
+    ("archrice-playpause", "Musique : lecture / pause", "playerctl -p spotify,%any play-pause"),
+    ("archrice-next", "Musique : morceau suivant", "playerctl -p spotify,%any next"),
+    ("archrice-mute", "Couper / remettre le son", "$HOME/.config/hypr/scripts/volume.sh mute"),
+]
+
+
+def cmd_setup_commands():
+    """Écrit la liste dans la config du module « runcommand » de chaque téléphone jumelé."""
+    commands = {key: {"name": name, "command": command} for key, name, command in PC_COMMANDS}
+    line = "commands=@ByteArray(" + json.dumps(commands, ensure_ascii=False, separators=(",", ":")) + ")\n"
+    base = os.path.expanduser("~/.config/kdeconnect")
+    for dev_dir in glob.glob(os.path.join(base, "*/")):
+        if not os.path.exists(os.path.join(dev_dir, "config")) or "kdeconnect_" in dev_dir:
+            continue
+        target = os.path.join(dev_dir, "kdeconnect_runcommand", "config")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        keep = []
+        if os.path.exists(target):  # garde les autres réglages du module
+            keep = [l for l in open(target, encoding="utf-8") if not l.startswith("commands=") and l.strip() != "[General]"]
+        with open(target, "w", encoding="utf-8") as f:
+            f.write("[General]\n" + line + "".join(keep))
+        print(target)
+
+
 def cmd_watch():
     """Signale les changements : nouveaux SMS, batterie, réseau, connexion du téléphone."""
     monitor = subprocess.Popen(
@@ -483,13 +572,16 @@ def cmd_watch():
         member, iface = sig.get("member", ""), sig.get("interface", "")
         if iface == CONV and member in ("conversationCreated", "conversationUpdated", "conversationRemoved"):
             kind = "sms"
+        elif iface == NOTIFS and member in ("notificationPosted", "notificationRemoved",
+                                           "notificationUpdated", "allNotificationsRemoved"):
+            kind = "notifs"
         elif member in ("refreshed", "reachableChanged", "deviceAdded", "deviceRemoved",
                         "deviceVisibilityChanged", "pairStateChanged"):
             kind = "status"
         else:
             continue
         now = time.monotonic()
-        if now - last.get(kind, 0) > 1.5:  # un chargement d'historique envoie des dizaines de signaux
+        if now - last.get(kind, 0) > (0.4 if kind == "notifs" else 1.5):  # un chargement d'historique envoie des dizaines de signaux
             last[kind] = now
             print(kind, flush=True)
 
@@ -505,21 +597,46 @@ def notify_code(code, source):
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def battery_alert(charging, charge, state):
+    """Alerte une fois sous 15 % (sans charger) et une fois à 100 % en charge."""
+    if charge <= 15 and not charging:
+        if not state.get("low"):
+            state["low"] = True
+            run("notify-send", "-a", "Phone", "-i", "battery-caution", "-u", "critical",
+                "Batterie du téléphone faible", f"{charge} % : pense à le brancher")
+    elif charging or charge > 20:
+        state["low"] = False
+    if charge >= 100 and charging:
+        if not state.get("full"):
+            state["full"] = True
+            run("notify-send", "-a", "Phone", "-i", "battery-full-charged",
+                "Téléphone chargé", "100 % : tu peux le débrancher")
+    elif not charging or charge < 95:
+        state["full"] = False
+
+
 def cmd_codes():
-    """Surveille les notifications du téléphone (SMS, mails, apps) et propose de copier les codes."""
+    """Surveille les notifications du téléphone (SMS, mails, apps) et propose de copier les codes ;
+    alerte aussi quand la batterie du téléphone est faible ou pleine."""
     iface = "org.kde.kdeconnect.device.notifications"
     seen = {}
+    battery = {}
     while True:
         monitor = subprocess.Popen(
             ["busctl", "--user", "--json=short", "monitor",
              # seulement les nouvelles notifications : une ancienne mise à jour ne recopie rien
-             "--match", f"type='signal',interface='{iface}',member='notificationPosted'"],
+             "--match", f"type='signal',interface='{iface}',member='notificationPosted'",
+             "--match", "type='signal',interface='org.kde.kdeconnect.device.battery',member='refreshed'"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         for line in monitor.stdout:
             try:
                 sig = json.loads(line)
+                if sig.get("member") == "refreshed":
+                    charging, charge = sig["payload"]["data"][:2]
+                    battery_alert(bool(charging), int(charge), battery)
+                    continue
                 notif = sig["path"] + "/" + sig["payload"]["data"][0]
-            except (ValueError, KeyError, IndexError):
+            except (ValueError, KeyError, IndexError, TypeError):
                 continue
             fields = {}
             for name in ("appName", "title", "text", "ticker"):
@@ -566,6 +683,16 @@ def main():
         cmd_refresh()
     elif cmd == "watch":
         cmd_watch()
+    elif cmd == "notifications":
+        cmd_notifications()
+    elif cmd == "setup-commands":
+        cmd_setup_commands()
+    elif cmd == "dismiss" and len(args) >= 2:
+        cmd_dismiss(args[1])
+    elif cmd == "notif-reply" and len(args) >= 3:
+        cmd_notif_reply(args[1], args[2])
+    elif cmd == "share" and len(args) >= 2:
+        cmd_share(args[1:])
     else:
         print(__doc__ or "usage : phone.py status|threads|thread|reply|send|ring|refresh|watch", file=sys.stderr)
         sys.exit(2)
