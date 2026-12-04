@@ -13,6 +13,7 @@ Item { // Notification item area
     id: root
     property var notificationObject
     property bool expanded: false
+    property bool popup: false // ArchRice : affichée en haut de l'écran (pas dans la barre latérale)
     // ArchRice : boutons utiles seulement. « Copier » n'existe que pour un code de vérification
     // (et ne copie que le code) ; s'il ne reste que la croix, elle va à droite dans la carte.
     readonly property var archriceActions: (notificationObject?.actions ?? []).filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default")
@@ -64,7 +65,9 @@ Item { // Notification item area
             easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
         }
         onFinished: () => {
-            Notifications.discardNotification(notificationObject.notificationId);
+            // ArchRice : en haut de l'écran, cachée seulement (reste dans l'historique)
+            if (root.popup) Notifications.timeoutNotification(notificationObject.notificationId);
+            else Notifications.discardNotification(notificationObject.notificationId);
         }
     }
 

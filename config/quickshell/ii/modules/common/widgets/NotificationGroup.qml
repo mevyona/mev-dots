@@ -78,7 +78,7 @@ MouseArea { // Notification group area
         onFinished: () => {
             root.notifications.forEach((notif) => {
                 Qt.callLater(() => {
-                    Notifications.discardNotification(notif.notificationId);
+                    root.archriceDismiss(notif.notificationId);
                 });
             });
         }
@@ -92,6 +92,12 @@ MouseArea { // Notification group area
     readonly property real archriceUpY: archriceLeaving ? archriceUpForced
         : (root.popup && dragManager.dragging && Math.abs(dragManager.dragDiffY) > Math.abs(dragManager.dragDiffX))
             ? Math.min(0, dragManager.dragDiffY) : Math.min(0, archriceWheelAcc)
+    // ArchRice : fermer une notification en haut de l'écran la cache seulement (elle reste dans
+    // l'historique de la barre latérale) ; dans la barre latérale, ça la supprime
+    function archriceDismiss(id) {
+        if (root.popup) Notifications.timeoutNotification(id);
+        else Notifications.discardNotification(id);
+    }
     function archriceSwipeUp() {
         if (archriceLeaving) return;
         // part de là où on l'a lâchée (au relâchement, la position revenait à 0 un instant)
@@ -108,7 +114,7 @@ MouseArea { // Notification group area
         property: "archriceUpForced"
         duration: 220
         easing.type: Easing.InCubic
-        onFinished: root.notifications.forEach(notif => Qt.callLater(() => Notifications.discardNotification(notif.notificationId)))
+        onFinished: root.notifications.forEach(notif => Qt.callLater(() => root.archriceDismiss(notif.notificationId)))
     }
     WheelHandler {
         enabled: root.popup
@@ -312,6 +318,7 @@ MouseArea { // Notification group area
                         required property int index
                         required property var modelData
                         notificationObject: modelData
+                        popup: root.popup // ArchRice
                         expanded: root.expanded
                         onlyNotification: (root.notificationCount === 1)
                         opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1
