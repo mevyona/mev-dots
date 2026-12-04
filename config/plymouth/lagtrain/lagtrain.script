@@ -1,0 +1,38 @@
+// Lagtrain plymouth theme, github.com/ricol03/lagtrain-plymouth-theme (MIT, voir LICENSE).
+// ArchRice : images repassées en trait crème sur fond noir (au lieu du gris-brun),
+// et mises à l'échelle de l'écran s'il n'est pas en 1920x1080.
+// Utilisé seulement à l'arrêt et au redémarrage (scripts/system-setup.sh).
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+image = [];
+
+for (i = 0; i <= 52; i++) {
+  img = Image("lagtrain_" + i + ".png");
+  if (img.GetWidth() != W || img.GetHeight() != H)
+    img = img.Scale(W, H);
+  image[i].image = img;
+  image[i].sprite = Sprite(img);
+  image[i].sprite.SetPosition(Window.GetX(), Window.GetY(), 0);
+  image[i].sprite.SetOpacity(0);
+}
+
+image[0].sprite.SetOpacity(1);
+index = 0;
+
+fun boot_callback() {
+  image[index].sprite.SetOpacity(0);
+  index++;
+  if (index > 52) {
+    index = 0;
+  }
+  image[index].sprite.SetOpacity(1);
+}
+
+Plymouth.SetRefreshFunction(boot_callback);
+Plymouth.SetRefreshRate(12); // 12 images/s, comme l'original
+
+fun message_callback (text) { }
+Plymouth.SetMessageFunction(message_callback);

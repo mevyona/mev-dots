@@ -1,30 +1,67 @@
-# ArchRice : logo Arch seul, centré, qui « respire » (démarrage, arrêt, redémarrage).
-# Il démarre à pleine opacité pour enchaîner sans saut avec splash.bmp affiché par systemd-boot.
+# ArchRice : logo Arch centré et barre blanche qui suit l'avancement du démarrage.
+# Plymouth estime l'avancement à partir de la durée du démarrage précédent
+# (/var/lib/plymouth/boot-duration). Logo 160 px centré, barre 200×4 à 56 px sous le logo.
 
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
-logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
-logo.sprite.SetOpacity(1);
+logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
+logo.sprite.SetY(cy - logo.image.GetHeight() / 2);
 
-frame = 0;
+track.image = Image("bar-track.png");
+track.sprite = Sprite(track.image);
+track.w = track.image.GetWidth();
+track.x = cx - track.w / 2;
+track.y = cy + logo.image.GetHeight() / 2 + 56;
+track.sprite.SetX(track.x);
+track.sprite.SetY(track.y);
 
-fun refresh_callback ()
+# Partie remplie : bout gauche arrondi + milieu étiré + bout droit arrondi
+left.sprite = Sprite(Image("bar-cap-left.png"));
+left.sprite.SetX(track.x);
+left.sprite.SetY(track.y);
+left.sprite.SetZ(1);
+mid.image = Image("bar-mid.png");
+mid.sprite = Sprite();
+mid.sprite.SetX(track.x + 2);
+mid.sprite.SetY(track.y);
+mid.sprite.SetZ(1);
+right.sprite = Sprite(Image("bar-cap-right.png"));
+right.sprite.SetY(track.y);
+right.sprite.SetZ(1);
+
+shown = -1;
+fun show_progress (p)
 {
-    # 50 images/s : un cycle complet (1 → 0.35 → 1) toutes les ~2,5 s
-    frame++;
-    logo.sprite.SetOpacity(0.675 + 0.325 * Math.Cos(frame / 20));
+    if (p < 0) p = 0;
+    if (p > 1) p = 1;
+    w = Math.Int((track.w - 4) * p);
+    if (w == shown) return;
+    shown = w;
+    if (w > 0) mid.sprite.SetImage(mid.image.Scale(w, 4));
+    if (w > 0) mid.sprite.SetOpacity(1); else mid.sprite.SetOpacity(0);
+    right.sprite.SetX(track.x + 2 + w);
 }
-Plymouth.SetRefreshFunction(refresh_callback);
+show_progress(0);
 
-# Pas de texte : on ignore les messages de démarrage
+# L'avancement ne recule jamais
+best = 0;
+fun boot_progress_callback (duration, progress)
+{
+    if (progress > best) best = progress;
+    show_progress(best);
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
 fun message_callback (text) { }
 Plymouth.SetMessageFunction(message_callback);
 
-# Au cas où un mot de passe serait demandé (disque chiffré, etc.) : des points sous le logo
+# Au cas où un mot de passe serait demandé (disque chiffré…) : des points sous la barre
 fun display_password_callback (prompt, bullets)
 {
     text = "";
@@ -32,13 +69,11 @@ fun display_password_callback (prompt, bullets)
         text += "•";
     password.image = Image.Text(text, 0.8, 0.8, 0.8, 1, "JetBrains Mono 16");
     password.sprite = Sprite(password.image);
-    password.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - password.image.GetWidth() / 2);
-    password.sprite.SetY(logo.sprite.GetY() + logo.image.GetHeight() + 40);
+    password.sprite.SetX(cx - password.image.GetWidth() / 2);
+    password.sprite.SetY(track.y + 40);
 }
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
-
-fun display_normal_callback ()
-{
-    password.sprite = NULL;
-}
+fun display_normal_callback () { password.sprite = NULL; }
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
+fun display_question_callback (p, e) { }
+Plymouth.SetDisplayQuestionFunction(display_question_callback);

@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=ArchRice
-Description=Logo Arch seul qui respire, au démarrage et à l'arrêt
+Description=Logo Arch et barre blanche qui suit le démarrage
 ModuleName=script
 
 [script]

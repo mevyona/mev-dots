@@ -2,9 +2,11 @@
 # ArchRice : réglages système (root)
 #   1. GPU (selon le matériel détecté) : sur un portable hybride, la carte intégrée affiche tout
 #      et la NVIDIA s'endort quand elle ne sert pas ; rien à faire sans NVIDIA
-#   2. Démarrage et arrêt animés (Plymouth, logo Arch seul), sans les lignes « OK »
+#   2. Démarrage : logo Arch et barre de chargement ; arrêt animé (Lagtrain) ; sans les lignes « OK »,
+#      en haute résolution dès le chargeur
 #   3. Écran de connexion SDDM identique à l'écran de verrouillage Quickshell
 #   4. Batterie : charge limitée à 80 % (scripts/battery-limit.sh, « off » pour la retirer)
+#   5. Extinction : 10 s maximum pour fermer les programmes (au lieu de 90 s)
 # Usage : sudo ./scripts/system-setup.sh
 # Chaque fichier système modifié est d'abord sauvegardé en <fichier>.archrice.bak.
 # Le script peut être relancé sans risque. Un redémarrage est nécessaire ensuite.
@@ -53,15 +55,40 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Plymouth : logo Arch animé au démarrage et à l'arrêt
+# 2. Plymouth : logo Arch et barre blanche qui suit le démarrage (thème archrice)
 # ---------------------------------------------------------------------------
-info "Plymouth (thème ArchRice)"
+info "Plymouth (thème archrice : logo et barre de démarrage)"
 pacman -S --needed --noconfirm plymouth
-
 install -d /usr/share/plymouth/themes/archrice
-install -m644 "$CFG/plymouth/archrice/"{archrice.plymouth,archrice.script,logo.png,splash.bmp} \
-    /usr/share/plymouth/themes/archrice/
+rm -f /usr/share/plymouth/themes/archrice/*
+install -m644 "$CFG/plymouth/archrice/"{archrice.plymouth,archrice.script,*.png} /usr/share/plymouth/themes/archrice/
 plymouth-set-default-theme archrice
+# Ancien thème animé (Miku) et ses fichiers, remplacés par celui-ci
+rm -rf /usr/share/plymouth/themes/MikuPlymouth /usr/share/archrice/miku-splash.json
+ok "Démarrage : logo Arch et barre de chargement"
+
+# Arrêt et redémarrage : Lagtrain (Osage-chan, fond noir) au lieu du logo.
+# Au démarrage, Plymouth lit la config copiée dans l'initramfs (archrice) ; à l'arrêt, celle du disque.
+# On donne aux services d'arrêt, et à eux seuls, une config qui choisit Lagtrain.
+install -d /usr/share/plymouth/themes/lagtrain
+rm -f /usr/share/plymouth/themes/lagtrain/*.png
+install -m644 "$CFG/plymouth/lagtrain/"{lagtrain.plymouth,lagtrain.script,LICENSE} "$CFG/plymouth/lagtrain/"*.png \
+    /usr/share/plymouth/themes/lagtrain/
+install -Dm644 /dev/stdin /etc/archrice/plymouthd-shutdown.conf <<'CONF'
+[Daemon]
+Theme=lagtrain
+ShowDelay=0
+CONF
+for unit in plymouth-poweroff plymouth-reboot plymouth-halt plymouth-kexec; do
+    systemctl unmask "$unit.service" >/dev/null 2>&1 || true
+    install -Dm644 /dev/stdin "/etc/systemd/system/$unit.service.d/archrice-theme.conf" <<'CONF'
+# ArchRice : thème d'arrêt (Lagtrain) différent de celui du démarrage (archrice)
+[Service]
+BindReadOnlyPaths=/etc/archrice/plymouthd-shutdown.conf:/etc/plymouth/plymouthd.conf
+CONF
+done
+systemctl daemon-reload
+ok "Arrêt et redémarrage : Lagtrain sur fond noir"
 
 # Hook plymouth juste après udev (ou systemd, l'initramfs par défaut des installations récentes)
 backup /etc/mkinitcpio.conf
@@ -114,12 +141,28 @@ else
     echo "⚠ Chargeur de démarrage non reconnu : ajoute toi-même « ${params[*]} » aux paramètres du noyau"
 fi
 
-# Image affichée avant Plymouth dans une image noyau unifiée : le même logo, sans le texte
-# « arch linux » (seulement si le preset en définit une)
+# systemd-boot : écran dans sa résolution maximale dès le chargeur (sinon le firmware reste en
+# basse résolution, ~480p, jusqu'à ce que le pilote graphique prenne la main)
+if command -v bootctl >/dev/null && bootctl is-installed >/dev/null 2>&1; then
+    loader="$(bootctl --print-esp-path 2>/dev/null)/loader/loader.conf"
+    if [[ -f "$loader" ]]; then
+        backup "$loader"
+        if grep -q '^console-mode' "$loader"; then
+            sed -i -E 's/^console-mode.*/console-mode max/' "$loader"
+        else
+            echo "console-mode max" >> "$loader"
+        fi
+        ok "systemd-boot : résolution maximale dès le démarrage"
+    fi
+fi
+
+# Image affichée avant Plymouth dans une image noyau unifiée : un écran noir, pour enchaîner
+# proprement avec le logo (seulement si le preset en définit une)
+install -Dm644 "$CFG/plymouth/splash-black.bmp" /usr/share/archrice/splash-black.bmp
 for preset in /etc/mkinitcpio.d/*.preset; do
     grep -q -- '--splash' "$preset" || continue
     backup "$preset"
-    sed -i -E 's|--splash [^"]+|--splash /usr/share/plymouth/themes/archrice/splash.bmp|' "$preset"
+    sed -i -E 's|--splash [^"]+|--splash /usr/share/archrice/splash-black.bmp|' "$preset"
 done
 
 # ---------------------------------------------------------------------------
@@ -133,8 +176,27 @@ else
     echo "Utilisateur inconnu (lance ce script avec sudo depuis ta session) : thème SDDM ignoré"
 fi
 
+# Anciens réglages retirés : ouverture de session automatique et image de Plymouth gardée
+# jusqu'à la session (avec eux, l'écran restait noir au démarrage : Xorg de SDDM bloqué)
+rm -f /etc/sddm.conf.d/archrice-autologin.conf /etc/systemd/system/plymouth-quit.service.d/archrice-retain.conf
+rmdir /etc/systemd/system/plymouth-quit.service.d 2>/dev/null || true
+systemctl daemon-reload
+
 info "Batterie : charge limitée à 80 %"
 "$REPO_DIR/scripts/battery-limit.sh" || echo "⚠ Limite de charge non disponible sur ce PC"
+
+info "Extinction : 10 s maximum pour fermer les programmes"
+# Par défaut systemd attend 90 s qu'un programme récalcitrant se ferme, pendant que l'animation
+# d'arrêt tourne : on dirait que le PC est bloqué. Au-delà de 10 s, les programmes sont tués.
+for d in system user; do
+    install -Dm644 /dev/stdin "/etc/systemd/$d.conf.d/archrice-timeout.conf" <<'CONF'
+# ArchRice : extinction rapide même si un programme ne se ferme pas
+[Manager]
+DefaultTimeoutStopSec=10s
+CONF
+done
+systemctl daemon-reload
+ok "Délai de fermeture : 10 s"
 
 info "Reconstruction de l'image de démarrage"
 mkinitcpio -P
