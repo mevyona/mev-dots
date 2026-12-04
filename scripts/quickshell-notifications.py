@@ -134,8 +134,14 @@ EDITS["modules/common/widgets/NotificationGroup.qml"] += [
          "    }\n"
          "    Connections {\n"
          "        target: dragManager\n"
-         "        function onDraggingChanged() { if (root.popup) GlobalStates.archriceNotifSwiping = dragManager.dragging }\n"
+         "        function onDraggingChanged() {\n"
+         "            if (!root.popup) return;\n"
+         "            if (dragManager.dragging) { archriceSwipeCooldown.stop(); GlobalStates.archriceNotifSwiping = true; }\n"
+         "            else archriceSwipeCooldown.restart();\n"
+         "        }\n"
          "    }\n"
+         "    // la barre (lecteur, infobulles) reste muette 1 s après le glissement\n"
+         "    Timer { id: archriceSwipeCooldown; interval: 1000; onTriggered: GlobalStates.archriceNotifSwiping = false }\n"
          "\n"
          "    function toggleExpanded() {\n"),
         ("        radius: Appearance.rounding.normal\n        anchors.leftMargin: root.xOffset\n",
@@ -161,25 +167,10 @@ EDITS["modules/common/widgets/NotificationGroup.qml"].append(
     ("import qs.services\n", "import qs // ArchRice\nimport qs.services\n"))
 EDITS["modules/ii/bar/StyledPopup.qml"] = [
     ("import qs.modules.common\n", "import qs // ArchRice\nimport qs.modules.common\n"),
-    (
-    "    active: hoverTarget && hoverTarget.containsMouse\n",
-    "    active: hoverTarget && hoverTarget.containsMouse && !archriceBlocked\n"
-    "    // ArchRice : pas d'infobulle quand la souris arrive en faisant glisser une notification\n"
-    "    property bool archriceBlocked: false\n"
-    "    Connections {\n"
-    "        target: GlobalStates\n"
-    "        function onArchriceNotifSwipingChanged() {\n"
-    "            if (GlobalStates.archriceNotifSwiping) root.archriceBlocked = true;\n"
-    "            else if (!(root.hoverTarget?.containsMouse ?? false)) root.archriceBlocked = false;\n"
-    "        }\n"
-    "    }\n"
-    "    Connections {\n"
-    "        target: root.hoverTarget\n"
-    "        function onContainsMouseChanged() {\n"
-    "            if (!root.hoverTarget.containsMouse && !GlobalStates.archriceNotifSwiping) root.archriceBlocked = false;\n"
-    "        }\n"
-    "    }\n",
-)]
+    ("    active: hoverTarget && hoverTarget.containsMouse\n",
+     "    // ArchRice : pas d'infobulle pendant le glissement d'une notification (et 1 s après)\n"
+     "    active: hoverTarget && hoverTarget.containsMouse && !GlobalStates.archriceNotifSwiping\n"),
+]
 
 # Bulles : quitter la bulle avec la souris ne la ferme plus tout de suite (end-4), elle reste
 # encore 3 s

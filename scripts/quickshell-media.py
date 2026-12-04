@@ -84,16 +84,8 @@ EDITS = {
                 Layout.maximumWidth: 260
                 // (BarGroup n'accepte que des éléments visuels : minuteur et survol vivent ici)
                 Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
-                // survol : ouvre le lecteur, sauf si la souris arrive en faisant glisser une
-                // notification (bloqué jusqu'à ce qu'elle reparte)
-                HoverHandler {
-                    property bool blocked: false
-                    onHoveredChanged: {
-                        if (hovered && GlobalStates.archriceNotifSwiping) blocked = true;
-                        if (!hovered) blocked = false;
-                        GlobalStates.archriceMediaHovered = hovered && !blocked;
-                    }
-                }
+                // survol : ouvre le lecteur (pas pendant/juste après le glissement d'une notification)
+                HoverHandler { onHoveredChanged: GlobalStates.archriceMediaHovered = hovered }
             }
         }
 
@@ -162,10 +154,17 @@ EDITS["modules/ii/mediaControls/MediaControls.qml"] += [
      "    Connections {\n"
      "        target: GlobalStates\n"
      "        function onArchriceMediaHoveredChanged() {\n"
-     "            if (GlobalStates.archriceMediaHovered && MprisController.activePlayer) {\n"
+     "            if (GlobalStates.archriceMediaHovered && MprisController.activePlayer && !GlobalStates.archriceNotifSwiping) {\n"
      "                archriceHoverClose.stop();\n"
      "                GlobalStates.mediaControlsOpen = true;\n"
      "            } else archriceHoverClose.restart();\n"
+     "        }\n"
+     "        // fin du glissement d'une notification (+ 1 s) : la souris est peut-être déjà sur le lecteur\n"
+     "        function onArchriceNotifSwipingChanged() {\n"
+     "            if (!GlobalStates.archriceNotifSwiping && GlobalStates.archriceMediaHovered && MprisController.activePlayer) {\n"
+     "                archriceHoverClose.stop();\n"
+     "                GlobalStates.mediaControlsOpen = true;\n"
+     "            }\n"
      "        }\n"
      "        function onArchricePopupHoveredChanged() {\n"
      "            if (GlobalStates.archricePopupHovered) archriceHoverClose.stop(); else archriceHoverClose.restart();\n"
