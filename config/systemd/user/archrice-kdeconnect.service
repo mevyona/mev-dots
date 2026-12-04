@@ -1,0 +1,13 @@
+# ArchRice : KDE Connect toujours actif (lancé avec la session, relancé s'il s'arrête)
+[Unit]
+Description=KDE Connect (téléphone)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/kdeconnectd
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

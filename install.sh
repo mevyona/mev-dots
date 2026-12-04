@@ -282,6 +282,13 @@ run "Synchro des images (Drive)" bash -c 'mkdir -p ~/.config/systemd/user \
     && systemctl --user daemon-reload \
     && systemctl --user enable --now archrice-pictures-sync.timer'
 
+# KDE Connect toujours actif, dès l'ouverture de session (relancé s'il s'arrête)
+info "KDE Connect en arrière-plan"
+run "KDE Connect en arrière-plan" bash -c 'mkdir -p ~/.config/systemd/user \
+    && cp ./config/systemd/user/archrice-kdeconnect.service ~/.config/systemd/user/ \
+    && systemctl --user daemon-reload \
+    && systemctl --user enable archrice-kdeconnect.service'
+
 info "Police Alfa Slab One"
 run "Police Alfa Slab One" bash -c 'mkdir -p ~/.local/share/fonts \
     && unzip -o -j ./fonts/Alfa_Slab_One.zip AlfaSlabOne-Regular.ttf -d ~/.local/share/fonts \
