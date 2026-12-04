@@ -140,13 +140,17 @@ Item {
                             // boîtier : jamais transmis par le firmware 2.0.6 (QCYKit), affiché s'il l'est un jour
                             ...((budsTab.st.battery?.case?.level ?? 0) > 0 ? [{ k: "case", label: Translation.tr("Case"), img: "case.png" }] : [])
                         ]
-                        delegate: ColumnLayout {
+                        // colonnes de même largeur (conteneur sans largeur minimale), contenu centré
+                        delegate: Item {
                             id: side
                             required property var modelData
                             readonly property var b: budsTab.st.battery?.[modelData.k]
                             readonly property bool active: (b?.level ?? 0) > 0
                             Layout.fillWidth: true
+                            Layout.fillHeight: true
                             Layout.preferredWidth: 1
+                          ColumnLayout {
+                            anchors.centerIn: parent
                             spacing: 4
                             Image {
                                 Layout.alignment: Qt.AlignHCenter
@@ -202,6 +206,7 @@ Item {
                                 color: Appearance.colors.colSubtext
                             }
                         }
+                          }
                     }
                 }
             }
