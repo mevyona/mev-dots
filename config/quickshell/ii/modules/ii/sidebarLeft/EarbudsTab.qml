@@ -31,6 +31,12 @@ Item {
     ]
     readonly property var currentScene: sceneList.find(s => s.id === anc.scene) ?? sceneList[2]
     property string refused: ""
+    readonly property string imgDir: "file://" + Quickshell.env("HOME") + "/.local/share/archrice/earbuds/"
+    // Photos absentes : téléchargement (une seule fois) au premier affichage de l'onglet
+    Process {
+        running: budsTab.visible
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/earbuds-images.sh"]
+    }
 
     // Le lien n'est ouvert que barre ouverte ; une ligne JSON par changement d'état
     Process {
@@ -115,60 +121,84 @@ Item {
                 }
             }
 
-            // Batterie : gauche, droite, boîtier
-            RowLayout {
+            // Batterie façon macOS : photo de chaque écouteur, pourcentage et niveau dessous
+            // (photos téléchargées depuis le site QCY par earbuds-images.sh, pas dans le dépôt)
+            Rectangle {
                 visible: budsTab.linked
                 Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [
-                        { k: "left", label: Translation.tr("Left"), icon: "earbuds" },
-                        { k: "right", label: Translation.tr("Right"), icon: "earbuds" },
-                        // boîtier : jamais transmis par le firmware 2.0.6 (QCYKit), affiché s'il l'est un jour
-                        ...((budsTab.st.battery?.case?.level ?? 0) > 0 ? [{ k: "case", label: Translation.tr("Case"), icon: "inventory_2" }] : [])
-                    ]
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property var b: budsTab.st.battery?.[modelData.k]
-                        Layout.fillWidth: true
-                        implicitHeight: 52
-                        radius: Appearance.rounding.normal
-                        color: Appearance.colors.colLayer1
-                        Rectangle { // niveau
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
-                            height: 3
-                            radius: 2
-                            color: Appearance.colors.colSecondaryContainer
-                            visible: (b?.level ?? 0) > 0
-                            Rectangle {
-                                width: parent.width * Math.min(1, (b?.level ?? 0) / 100)
-                                height: parent.height
-                                radius: 2
-                                color: (b?.level ?? 0) <= 20 ? Appearance.colors.colError : Appearance.colors.colPrimary
+                implicitHeight: 178
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer1
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            { k: "left", label: Translation.tr("Left"), img: "bud-left.png" },
+                            { k: "right", label: Translation.tr("Right"), img: "bud-right.png" },
+                            // boîtier : jamais transmis par le firmware 2.0.6 (QCYKit), affiché s'il l'est un jour
+                            ...((budsTab.st.battery?.case?.level ?? 0) > 0 ? [{ k: "case", label: Translation.tr("Case"), img: "case.png" }] : [])
+                        ]
+                        delegate: ColumnLayout {
+                            id: side
+                            required property var modelData
+                            readonly property var b: budsTab.st.battery?.[modelData.k]
+                            readonly property bool active: (b?.level ?? 0) > 0
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            spacing: 4
+                            Image {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredHeight: 100
+                                Layout.preferredWidth: 100
+                                fillMode: Image.PreserveAspectFit
+                                mipmap: true
+                                source: budsTab.imgDir + side.modelData.img
+                                opacity: side.active ? 1 : 0.35
+                                MaterialSymbol { // si les photos ne sont pas (encore) là
+                                    anchors.centerIn: parent
+                                    visible: parent.status !== Image.Ready
+                                    text: "earbuds"
+                                    iconSize: 48
+                                    color: Appearance.colors.colSubtext
+                                }
                             }
-                        }
-                        RowLayout {
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: -2
-                            spacing: 6
-                            MaterialSymbol {
-                                text: b?.charging ? "bolt" : modelData.icon
-                                iconSize: 20
-                                fill: 1
-                                color: (b?.level ?? 0) > 0 ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
-                            }
-                            ColumnLayout {
-                                spacing: -3
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                spacing: 2
+                                MaterialSymbol {
+                                    visible: side.b?.charging ?? false
+                                    text: "bolt"
+                                    iconSize: 16
+                                    fill: 1
+                                    color: Appearance.colors.colPrimary
+                                }
                                 StyledText {
-                                    text: budsTab.sideText(b)
+                                    text: side.active ? `${side.b.level} %` : "—"
+                                    font.pixelSize: Appearance.font.pixelSize.large
                                     font.weight: Font.Medium
                                     color: Appearance.colors.colOnLayer1
                                 }
-                                StyledText {
-                                    text: modelData.label
-                                    font.pixelSize: Appearance.font.pixelSize.smallest
-                                    color: Appearance.colors.colSubtext
+                            }
+                            Rectangle { // niveau
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 70
+                                Layout.preferredHeight: 4
+                                radius: 2
+                                color: Appearance.colors.colSecondaryContainer
+                                Rectangle {
+                                    width: parent.width * Math.min(1, (side.b?.level ?? 0) / 100)
+                                    height: parent.height
+                                    radius: 2
+                                    color: (side.b?.level ?? 0) <= 20 ? Appearance.colors.colError : Appearance.colors.colPrimary
                                 }
+                            }
+                            StyledText {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: side.active ? side.modelData.label : Translation.tr("%1 · not in use").arg(side.modelData.label)
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: Appearance.colors.colSubtext
                             }
                         }
                     }
