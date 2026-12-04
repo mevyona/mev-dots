@@ -200,7 +200,7 @@ Item { // Player instance
                     id: trackTitle
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.large
-                    color: blendedColors.colOnLayer0
+                    color: root.archriceGlass ? "white" : blendedColors.colOnLayer0 // ArchRice : lisible sur le fond flouté
                     elide: Text.ElideRight
                     text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Untitled"
                     animateChange: true
@@ -211,7 +211,7 @@ Item { // Player instance
                     id: trackArtist
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: blendedColors.colSubtext
+                    color: root.archriceGlass ? Qt.rgba(1, 1, 1, 0.75) : blendedColors.colSubtext
                     elide: Text.ElideRight
                     text: root.player?.trackArtist
                     animateChange: true
@@ -229,7 +229,7 @@ Item { // Player instance
                         anchors.bottomMargin: 5
                         anchors.left: parent.left
                         font.pixelSize: Appearance.font.pixelSize.small
-                        color: blendedColors.colSubtext
+                        color: root.archriceGlass ? Qt.rgba(1, 1, 1, 0.75) : blendedColors.colSubtext
                         elide: Text.ElideRight
                         text: `${StringUtils.friendlyTimeForSeconds(root.player?.position)} / ${StringUtils.friendlyTimeForSeconds(root.player?.length)}`
                     }
