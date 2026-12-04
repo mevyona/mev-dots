@@ -27,20 +27,6 @@ Rectangle {
         onTriggered: root.now = new Date()
     }
 
-    // Comme l'écran de verrouillage : 3 s sans souris ni clavier → barre en verre, horloge cachée
-    property bool idle: false
-    function activity() {
-        root.idle = false;
-        idleTimer.restart();
-    }
-    Timer { id: idleTimer; interval: 3000; running: true; onTriggered: root.idle = true }
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        onPositionChanged: root.activity()
-    }
-
     // Utilisateur par défaut si SDDM n'en a pas mémorisé : le premier de la liste
     Repeater {
         model: userModel
@@ -78,8 +64,6 @@ Rectangle {
     // --- Horloge numérique (style "digital" d'end-4) ---------------------------------------
     Column {
         id: clock
-        opacity: root.idle ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
         anchors.horizontalCenter: parent.horizontalCenter
         y: 457 * root.s
         spacing: 0
@@ -133,18 +117,10 @@ Rectangle {
     component Pill: Rectangle {
         height: 56 * root.s
         radius: height / 2
-        color: root.idle ? Qt.rgba(1, 1, 1, 0.12) : config.colPill
+        // verre, comme l'écran de verrouillage : fond translucide, liseré clair, sans ombre
+        color: Qt.rgba(1, 1, 1, 0.12)
         border.width: 1
-        border.color: root.idle ? Qt.rgba(1, 1, 1, 0.28) : "transparent"
-        Behavior on color { ColorAnimation { duration: 500; easing.type: Easing.InOutQuad } }
-        Behavior on border.color { ColorAnimation { duration: 500; easing.type: Easing.InOutQuad } }
-        layer.enabled: !root.idle
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 0.5
-            shadowVerticalOffset: 2 * root.s
-        }
+        border.color: Qt.rgba(1, 1, 1, 0.28)
     }
     component Icon: Text {
         font.family: root.fontIcons
@@ -193,8 +169,7 @@ Rectangle {
             width: 200 * root.s
             height: 40 * root.s
             radius: height / 2
-            color: root.idle ? Qt.rgba(1, 1, 1, 0.08) : config.colField
-            Behavior on color { ColorAnimation { duration: 500; easing.type: Easing.InOutQuad } }
+            color: Qt.rgba(1, 1, 1, 0.08)
 
             TextField {
                 id: password
@@ -214,8 +189,7 @@ Rectangle {
                 placeholderText: root.failed ? "Incorrect password" : "Enter password"
                 placeholderTextColor: root.failed ? config.colError : config.colSubtext
                 background: Item {}
-                onTextEdited: { root.failed = false; root.activity(); }
-                Keys.onPressed: root.activity()
+                onTextEdited: root.failed = false
                 onAccepted: root.tryLogin()
                 Component.onCompleted: forceActiveFocus()
             }
