@@ -1,4 +1,5 @@
-// ArchRice : onglet « Écouteurs » de la barre de gauche (SUPER + A) : réduction de bruit,
+// ArchRice : onglet « Earbuds » de la barre de gauche (SUPER + A), affiché seulement
+// quand les écouteurs sont connectés ; textes en anglais passés par Translation.tr (langue du système) : réduction de bruit,
 // transparence, mode jeu et batterie par côté des écouteurs QCY, comme l'appli Android.
 // Même style que la barre de droite (tuiles des réglages rapides, curseur, puces).
 // Inséré dans SidebarLeftContent.qml par scripts/quickshell-earbuds.py.
@@ -22,18 +23,18 @@ Item {
     readonly property bool linked: st.connected === true
     readonly property var anc: st.anc ?? ({ mode: "off" })
     readonly property var sceneList: [
-        { id: "indoor", name: "Intérieur", levels: true },
-        { id: "commute", name: "Trajet", levels: true },
-        { id: "noisy", name: "Bruyant", levels: true },
-        { id: "wind", name: "Vent", levels: false },
-        { id: "adaptive", name: "Adaptatif", levels: false }
+        { id: "indoor", name: Translation.tr("Indoor"), levels: true },
+        { id: "commute", name: Translation.tr("Commute"), levels: true },
+        { id: "noisy", name: Translation.tr("Noisy"), levels: true },
+        { id: "wind", name: Translation.tr("Wind"), levels: false },
+        { id: "adaptive", name: Translation.tr("Adaptive"), levels: false }
     ]
     readonly property var currentScene: sceneList.find(s => s.id === anc.scene) ?? sceneList[2]
     property string refused: ""
 
     // Le lien n'est ouvert que barre ouverte ; une ligne JSON par changement d'état
     Process {
-        running: GlobalStates.sidebarLeftOpen
+        running: GlobalStates.sidebarLeftOpen && budsTab.visible
         command: [budsTab.script, "watch"]
         stdout: SplitParser {
             onRead: data => {
@@ -55,7 +56,7 @@ Item {
         interval: 2500
         onTriggered: {
             if (budsTab.pending && JSON.stringify(budsTab.anc) === budsTab.pending)
-                budsTab.refused = "Refusé par les écouteurs : mets-les tous les deux dans les oreilles";
+                budsTab.refused = Translation.tr("The earbuds refused: wear both of them");
             budsTab.pending = "";
         }
     }
@@ -102,12 +103,12 @@ Item {
                     StyledText {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: budsTab.st.name ?? "Écouteurs"
+                        text: budsTab.st.name ?? Translation.tr("Earbuds")
                         font.pixelSize: Appearance.font.pixelSize.large
                         color: Appearance.colors.colOnLayer1
                     }
                     StyledText {
-                        text: budsTab.linked ? "Connectés" : (GlobalStates.sidebarLeftOpen ? "Non connectés" : "")
+                        text: budsTab.linked ? (budsTab.st.profile === "call" ? Translation.tr("Connected · call quality") : Translation.tr("Connected")) : Translation.tr("Connecting…")
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: Appearance.colors.colSubtext
                     }
@@ -121,9 +122,10 @@ Item {
                 spacing: 6
                 Repeater {
                     model: [
-                        { k: "left", label: "Gauche", icon: "earbuds" },
-                        { k: "right", label: "Droite", icon: "earbuds" },
-                        { k: "case", label: "Boîtier", icon: "inventory_2" }
+                        { k: "left", label: Translation.tr("Left"), icon: "earbuds" },
+                        { k: "right", label: Translation.tr("Right"), icon: "earbuds" },
+                        // boîtier : jamais transmis par le firmware 2.0.6 (QCYKit), affiché s'il l'est un jour
+                        ...((budsTab.st.battery?.case?.level ?? 0) > 0 ? [{ k: "case", label: Translation.tr("Case"), icon: "inventory_2" }] : [])
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -132,8 +134,22 @@ Item {
                         implicitHeight: 52
                         radius: Appearance.rounding.normal
                         color: Appearance.colors.colLayer1
+                        Rectangle { // niveau
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+                            height: 3
+                            radius: 2
+                            color: Appearance.colors.colSecondaryContainer
+                            visible: (b?.level ?? 0) > 0
+                            Rectangle {
+                                width: parent.width * Math.min(1, (b?.level ?? 0) / 100)
+                                height: parent.height
+                                radius: 2
+                                color: (b?.level ?? 0) <= 20 ? Appearance.colors.colError : Appearance.colors.colPrimary
+                            }
+                        }
                         RowLayout {
                             anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -2
                             spacing: 6
                             MaterialSymbol {
                                 text: b?.charging ? "bolt" : modelData.icon
@@ -175,7 +191,7 @@ Item {
                     visible: budsTab.linked
                     Layout.leftMargin: 4
                     Layout.topMargin: 4
-                    text: "Mode sonore"
+                    text: Translation.tr("Sound mode")
                     font.pixelSize: Appearance.font.pixelSize.small
                     color: Appearance.colors.colSubtext
                 }
@@ -184,14 +200,15 @@ Item {
                     spacing: 6
                     Repeater {
                         model: [
-                            { id: "anc", name: "Réduction", icon: "noise_control_on", args: ["anc", "noisy", "3"] },
-                            { id: "transparency", name: "Transparence", icon: "hearing", args: ["anc", "transparency", "3"] },
-                            { id: "off", name: "Désactivé", icon: "noise_control_off", args: ["anc", "off"] }
+                            { id: "anc", name: Translation.tr("ANC"), icon: "noise_control_on", args: ["anc", "noisy", "3"] },
+                            { id: "transparency", name: Translation.tr("Transparency"), icon: "hearing", args: ["anc", "transparency", "3"] },
+                            { id: "off", name: Translation.tr("Off"), icon: "noise_control_off", args: ["anc", "off"] }
                         ]
                         delegate: GroupButton {
                             id: tile
                             required property var modelData
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1 // tuiles de même largeur
                             baseHeight: 72
                             bounce: false
                             toggled: budsTab.anc.mode === modelData.id
@@ -256,7 +273,7 @@ Item {
                     spacing: 6
                     StyledText {
                         Layout.leftMargin: 4
-                        text: "Intensité"
+                        text: Translation.tr("Strength")
                         font.pixelSize: Appearance.font.pixelSize.small
                         color: Appearance.colors.colSubtext
                     }
@@ -342,7 +359,7 @@ Item {
                         }
                         StyledText {
                             Layout.fillWidth: true
-                            text: "Voix mise en avant"
+                            text: Translation.tr("Voice enhancement")
                             font.weight: 600
                             font.pixelSize: Appearance.font.pixelSize.small
                             color: voiceTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
@@ -380,19 +397,44 @@ Item {
                         color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
                     }
                     ColumnLayout {
-                        Layout.fillWidth: true
                         spacing: -2
                         StyledText {
-                            text: "Mode jeu"
+                            text: Translation.tr("Game mode")
                             font.weight: 600
                             font.pixelSize: Appearance.font.pixelSize.small
                             color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
                         }
                         StyledText {
-                            text: gameTile.toggled ? "Latence réduite" : "Désactivé"
+                            text: gameTile.toggled ? Translation.tr("Low latency") : Translation.tr("Off")
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             color: gameTile.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
                         }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+
+            // Son en qualité « appel » (profil mains libres) : proposer de repasser en musique
+            RippleButton {
+                visible: budsTab.linked && budsTab.st.profile === "call"
+                Layout.fillWidth: true
+                implicitHeight: 52
+                buttonRadius: Appearance.rounding.normal
+                colBackground: Appearance.colors.colErrorContainer
+                colBackgroundHover: Appearance.colors.colErrorContainerHover ?? Appearance.colors.colErrorContainer
+                onClicked: budsTab.send(["audio-fix"])
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 10
+                    MaterialSymbol { text: "call_quality"; iconSize: 22; color: Appearance.colors.colOnErrorContainer }
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: Translation.tr("Call-quality audio. Click to switch back to music quality")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colOnErrorContainer
                     }
                 }
             }
@@ -422,7 +464,7 @@ Item {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     horizontalAlignment: Text.AlignHCenter
-                    text: "Sors les écouteurs du boîtier\npour les contrôler ici"
+                    text: Translation.tr("Connecting to the earbuds…")
                     color: Appearance.colors.colSubtext
                 }
             }

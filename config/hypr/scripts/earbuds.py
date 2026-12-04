@@ -12,9 +12,11 @@
 #   earbuds.py status                 état en JSON
 #   earbuds.py anc off|on|adaptive|wind|transparency|voice [niveau]
 #   earbuds.py game on|off
+#   earbuds.py audio-fix              repasse le son en qualité musique (A2DP AAC) sur les écouteurs
 #   earbuds.py watch                  (tâche de fond) une ligne JSON à chaque changement
 # Le lien BLE n'est ouvert que si les écouteurs sont connectés pour le son.
 import json
+import subprocess
 import sys
 import time
 
@@ -28,7 +30,7 @@ WRITE = "00001001-0000-1000-8000-00805f9b34fb"
 NOTIFY = "00001002-0000-1000-8000-00805f9b34fb"
 BATTERY = "00000008-0000-1000-8000-00805f9b34fb"
 
-CMD_GAME, CMD_ANC, CMD_REQUEST = 0x09, 0x17, 0xFE
+CMD_GAME, CMD_ANC, CMD_LDAC, CMD_REQUEST = 0x09, 0x17, 0x23, 0xFE
 # Scènes de réduction de bruit (mode 01) ; 01-03 ont 3 niveaux
 SCENES = {"indoor": 0x01, "commute": 0x02, "noisy": 0x03, "wind": 0x04, "adaptive": 0x05}
 
@@ -181,7 +183,9 @@ class State:
     def __init__(self, dev, c):
         self.c = c
         self.data = {"name": dev.get("Alias", "Écouteurs"), "connected": True,
-                     "battery": battery(c), "anc": {"mode": "off"}, "game": False}
+                     "battery": battery(c), "anc": {"mode": "off"}, "game": False,
+                     "ldac": False, "profile": audio_profile()}
+        GLib.timeout_add_seconds(4, self._check_profile)
         self.loop = GLib.MainLoop()
         self.on_change = None
         bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.Properties", "PropertiesChanged",
@@ -203,6 +207,8 @@ class State:
                         self.data["anc"] = anc_state(p)
                     elif op == CMD_GAME and p:
                         self.data["game"] = p[0] == 0x01
+                    elif op == CMD_LDAC and p:
+                        self.data["ldac"] = p[0] == 0x01
                 self._changed()
             elif path == self.c.get(BATTERY):
                 self.data["battery"] = {k: {"level": b & 0x7F, "charging": bool(b & 0x80)}
@@ -213,17 +219,87 @@ class State:
             self._changed()
             self.loop.quit()
 
+    def _check_profile(self):
+        prof = audio_profile()
+        if prof != self.data["profile"]:
+            self.data["profile"] = prof
+            self._changed()
+        return True
+
     def _changed(self):
         if self.on_change:
             self.on_change(self.data)
 
     def request(self):
-        for op in (CMD_ANC, CMD_GAME):
+        for op in (CMD_ANC, CMD_GAME, CMD_LDAC):
             write(self.c[WRITE], CMD_REQUEST, [op])
 
     def run_for(self, seconds):
         GLib.timeout_add(int(seconds * 1000), self.loop.quit)
         self.loop.run()
+
+
+def pactl(*args):
+    return subprocess.run(["pactl", *args], capture_output=True, text=True).stdout
+
+
+def bt_card():
+    """Carte audio PipeWire des écouteurs QCY et son profil actif."""
+    try:
+        cards = json.loads(pactl("--format=json", "list", "cards") or "[]")
+    except ValueError:
+        return None
+    for c in cards:
+        if c.get("name", "").startswith("bluez_card.") and \
+                c.get("properties", {}).get("device.description", "").startswith("QCY"):
+            return c
+    return None
+
+
+def audio_profile():
+    c = bt_card()
+    if not c:
+        return "none"
+    active = c.get("active_profile", "")
+    return "music" if active.startswith("a2dp") else "call" if active.startswith("headset") else "off"
+
+
+def audio_fix():
+    """Profil musique (AAC de préférence) et sortie par défaut sur les écouteurs.
+    Les haut-parleurs sont coupés pendant la bascule pour qu'aucun son ne s'en échappe."""
+    c = bt_card()
+    if not c:
+        return
+    dev = "/org/bluez/hci0/dev_" + c["name"].split(".", 1)[1]
+    for uuid in ("0000110d-0000-1000-8000-00805f9b34fb", "0000110b-0000-1000-8000-00805f9b34fb"):
+        try:
+            call(dev, "org.bluez.Device1", "ConnectProfile", GLib.Variant("(s)", (uuid,)), timeout=15000)
+        except GLib.Error:
+            pass
+    speakers = pactl("get-default-sink").strip()
+    was_muted = "yes" in pactl("get-sink-mute", speakers) if not speakers.startswith("bluez") else True
+    if not was_muted:
+        pactl("set-sink-mute", speakers, "1")
+    try:
+        for _ in range(20):
+            profiles = (bt_card() or {}).get("profiles", {})
+            pick = next((p for p in ("a2dp-sink-aac", "a2dp-sink-sbc_xq", "a2dp-sink-sbc", "a2dp-sink")
+                         if profiles.get(p, {}).get("available", True) and p in profiles), None)
+            if pick:
+                pactl("set-card-profile", c["name"], pick)
+                break
+            time.sleep(0.3)
+        for _ in range(20):
+            sink = next((line.split("\t")[1] for line in pactl("list", "sinks", "short").splitlines()
+                         if "\tbluez_output." in line), None)
+            if sink:
+                pactl("set-default-sink", sink)
+                break
+            time.sleep(0.3)
+        time.sleep(1.5)
+    finally:
+        if not was_muted:
+            pactl("set-sink-mute", speakers, "0")
 
 
 def emit(data):
@@ -245,6 +321,9 @@ def anc_command(args):
 
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
+    if cmd == "audio-fix":
+        audio_fix()
+        return
     if cmd == "watch":
         while True:  # se reconnecte quand les écouteurs reviennent
             try:

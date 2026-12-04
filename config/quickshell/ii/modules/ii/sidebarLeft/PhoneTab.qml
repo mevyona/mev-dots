@@ -127,6 +127,7 @@ Item {
         attachProc.running = true;
     }
     // Aperçu en grand, par-dessus l'écran (comme Discord) ; Échap ou clic à côté pour fermer
+    property bool ringConfirm: false   // fenêtre « faire sonner ? » affichée
     property string previewPath: ""
     property bool previewGif: false
     function showPreview(path, gif) {
@@ -529,7 +530,7 @@ Item {
                     implicitWidth: 34
                     text: "notifications_active" // ring_volume paraissait plus bas que les autres
                     enabled: phoneTab.online
-                    onClicked: phoneTab.phone(["ring"])
+                    onClicked: phoneTab.ringConfirm = true // confirmation d'abord (pas en plein cours)
                     StyledToolTip { text: Translation.tr("Ring the phone") }
                 }
                 IconToolbarButton {
@@ -879,7 +880,8 @@ Item {
                     id: bubble
                     anchors.right: msgItem.modelData.sent ? parent.right : undefined
                     anchors.left: msgItem.modelData.sent ? undefined : parent.left
-                    width: Math.min(Math.max(bubbleText.visible ? bubbleText.implicitWidth : 0,
+                    // arrondi + 2 px : sinon un demi-pixel manquant renvoie la dernière lettre à la ligne
+                    width: Math.min(Math.max(bubbleText.visible ? Math.ceil(bubbleText.implicitWidth) + 2 : 0,
                                              msgItem.hasImages ? 200 : 0, timeLabel.implicitWidth) + 24,
                                     msgItem.width * 0.82)
                     implicitHeight: bubbleCol.implicitHeight + 14
@@ -1257,6 +1259,83 @@ Item {
                     && (!phoneTab.composing || numberField.text.trim() !== "")
                 onClicked: phoneTab.send()
                 StyledToolTip { text: Translation.tr("Send") }
+            }
+        }
+    }
+
+    // Confirmation avant de faire sonner le téléphone (il sonne fort, même en silencieux)
+    Rectangle {
+        visible: phoneTab.ringConfirm
+        anchors.fill: parent
+        z: 100
+        radius: Appearance.rounding.normal
+        color: Qt.rgba(0, 0, 0, 0.6)
+        focus: visible
+        Keys.onEscapePressed: phoneTab.ringConfirm = false
+        MouseArea { anchors.fill: parent; onClicked: phoneTab.ringConfirm = false }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 40, 320)
+            implicitHeight: ringCol.implicitHeight + 36
+            radius: Appearance.rounding.large
+            color: Appearance.colors.colLayer1
+            MouseArea { anchors.fill: parent } // les clics dans la carte ne la ferment pas
+            ColumnLayout {
+                id: ringCol
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 18 }
+                spacing: 10
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "notifications_active"
+                    iconSize: 32
+                    color: Appearance.colors.colError
+                }
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Translation.tr("Ring the phone?")
+                    font.pixelSize: Appearance.font.pixelSize.large
+                    color: Appearance.colors.colOnLayer1
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: Translation.tr("It will ring loudly, even in silent mode.")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colSubtext
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 8
+                    RippleButton {
+                        Layout.fillWidth: true
+                        implicitHeight: 38
+                        buttonRadius: Appearance.rounding.full
+                        colBackground: Appearance.colors.colLayer2
+                        onClicked: phoneTab.ringConfirm = false
+                        contentItem: StyledText {
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: Translation.tr("Cancel")
+                            color: Appearance.colors.colOnLayer2
+                        }
+                    }
+                    RippleButton {
+                        Layout.fillWidth: true
+                        implicitHeight: 38
+                        buttonRadius: Appearance.rounding.full
+                        colBackground: Appearance.colors.colError
+                        colBackgroundHover: Appearance.colors.colErrorHover ?? Appearance.colors.colError
+                        onClicked: { phoneTab.ringConfirm = false; phoneTab.phone(["ring"]); }
+                        contentItem: StyledText {
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: Translation.tr("Ring")
+                            color: Appearance.colors.colOnError
+                        }
+                    }
+                }
             }
         }
     }
