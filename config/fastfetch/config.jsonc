@@ -1,0 +1,18 @@
+// ArchRice : fastfetch (alias « ff ») avec une image à la place du logo Arch.
+// L'image : ~/.config/fastfetch/logo.png (affichée par kitty ; sans image, logo Arch normal).
+// logo.png : Arch-chan, illustration de _ravimo (RavioliMavioli, créatrice de la mascotte),
+// recadrée depuis le fond du thème GRUB github.com/TomorrowX6/arch-grub
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "kitty-direct",
+        "source": "~/.config/fastfetch/logo.png",
+        "width": 30,
+        "height": 15,
+        "padding": { "top": 1, "left": 2, "right": 3 }
+    },
+    "modules": [
+        "title", "separator", "os", "host", "kernel", "uptime", "packages", "shell",
+        "display", "wm", "terminal", "cpu", "gpu", "memory", "disk", "battery", "break", "colors"
+    ]
+}
