@@ -207,7 +207,9 @@ EDITS["services/Battery.qml"] = [(
         }
     }""",
     """    // ArchRice : état du chargeur stabilisé, carillons doux
-    property bool archricePluggedStable: isPluggedIn
+    // (valeur copiée au démarrage, pas une liaison : sinon elle suivrait isPluggedIn tout de suite)
+    property bool archricePluggedStable: false
+    Component.onCompleted: archricePluggedStable = isPluggedIn
     onIsPluggedInChanged: archricePlugDebounce.restart()
     Timer {
         id: archricePlugDebounce
