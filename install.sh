@@ -289,6 +289,9 @@ run "KDE Connect en arrière-plan" bash -c 'mkdir -p ~/.config/systemd/user \
     && systemctl --user daemon-reload \
     && systemctl --user enable archrice-kdeconnect.service'
 
+# Appli « Messages (RCS) » : Google Messages pour le Web dans sa propre fenêtre
+mkdir -p ~/.local/share/applications && cp ./config/applications/*.desktop ~/.local/share/applications/
+
 info "Police Alfa Slab One"
 run "Police Alfa Slab One" bash -c 'mkdir -p ~/.local/share/fonts \
     && unzip -o -j ./fonts/Alfa_Slab_One.zip AlfaSlabOne-Regular.ttf -d ~/.local/share/fonts \
