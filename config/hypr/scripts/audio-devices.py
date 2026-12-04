@@ -87,10 +87,29 @@ def write_output(name):
     os.replace(OUTPUT + ".tmp", OUTPUT)
 
 
+def apply_saved(volumes, name):
+    """Remet les volumes « Média » et « Notifications » enregistrés pour cette sortie."""
+    saved = volumes.get(name) if name else None
+    if saved:
+        pactl("set-sink-volume", MEDIA, f"{saved['volume']}%")
+        pactl("set-sink-mute", MEDIA, "1" if saved["muted"] else "0")
+        if "notif_volume" in saved:
+            pactl("set-sink-volume", NOTIF, f"{saved['notif_volume']}%")
+            pactl("set-sink-mute", NOTIF, "1" if saved["notif_muted"] else "0")
+    if name:
+        pactl("set-sink-volume", name, "100%")  # le niveau se règle sur le canal Média
+
+
 def main():
     volumes = load()
     current = output()
     write_output(current)
+    # Au démarrage, WirePlumber remet le dernier volume du canal Média, quelle que soit la sortie
+    # (ex. celui des écouteurs alors que le son sort des haut-parleurs) : on remet le bon
+    # (si le canal Média n'existe pas encore, on le fera dès qu'il apparaît)
+    applied = media_state() is not None
+    if applied:
+        apply_saved(volumes, current)
     last_seen = media_state()
     subscribe = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
     for line in subscribe.stdout:
@@ -101,22 +120,21 @@ def main():
         state = media_state()
         if state is None:
             continue
+        if not applied:
+            applied = True
+            current = new
+            write_output(new)
+            apply_saved(volumes, new)
+            last_seen = media_state()
+            continue
         if new != current:
             # Changement de sortie : on remet le volume connu de la nouvelle sortie
             if current and last_seen:
                 volumes[current] = entry(last_seen)
             current = new
             write_output(new)
-            saved = volumes.get(new) if new else None
-            if saved:
-                pactl("set-sink-volume", MEDIA, f"{saved['volume']}%")
-                pactl("set-sink-mute", MEDIA, "1" if saved["muted"] else "0")
-                if "notif_volume" in saved:
-                    pactl("set-sink-volume", NOTIF, f"{saved['notif_volume']}%")
-                    pactl("set-sink-mute", NOTIF, "1" if saved["notif_muted"] else "0")
-                state = media_state()
-            if new:
-                pactl("set-sink-volume", new, "100%")  # le niveau se règle sur le canal Média
+            apply_saved(volumes, new)
+            state = media_state()
             save(volumes)
         elif current and state != last_seen:
             volumes[current] = entry(state)
