@@ -68,3 +68,7 @@ rebind("SUPER + backslash", hl.dsp.layout("togglesplit"), { description = "Windo
 -- SUPER + = : insérer un espace vide juste après l'espace actuel (les suivants sont décalés)
 rebind("SUPER + equal", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/insert-workspace.py"),
     { description = "Workspace: Insert empty workspace after current" })
+
+-- SUPER + - : supprimer l'espace actuel (ferme ses fenêtres, les espaces suivants reculent d'un cran)
+rebind("SUPER + minus", hl.dsp.exec_cmd("python3 -I $HOME/.config/hypr/scripts/remove-workspace.py"),
+    { description = "Workspace: Remove current workspace (closes its windows)" })
