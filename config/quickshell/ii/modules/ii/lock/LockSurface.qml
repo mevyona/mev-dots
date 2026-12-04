@@ -35,10 +35,25 @@ MouseArea {
     acceptedButtons: Qt.LeftButton
     onPressed: mouse => {
         forceFieldFocus();
+        root.archriceActivity(); // ArchRice
     }
     onPositionChanged: mouse => {
         forceFieldFocus();
+        root.archriceActivity(); // ArchRice
     }
+
+    // ArchRice : 3 s sans souris ni clavier → tout passe en verre et l'horloge disparaît
+    function archriceActivity() {
+        GlobalStates.archriceLockIdle = false;
+        archriceIdleTimer.restart();
+    }
+    Timer {
+        id: archriceIdleTimer
+        interval: 3000
+        running: true
+        onTriggered: GlobalStates.archriceLockIdle = true
+    }
+    Component.onDestruction: GlobalStates.archriceLockIdle = false
 
     // Toolbar appearing animation
     property real toolbarScale: 0.9
@@ -64,6 +79,7 @@ MouseArea {
     // Key presses
     property bool ctrlHeld: false
     Keys.onPressed: event => {
+        root.archriceActivity(); // ArchRice
         root.context.resetClearTimer();
         if (event.key === Qt.Key_Control) {
             root.ctrlHeld = true;
@@ -154,6 +170,7 @@ MouseArea {
     // Main toolbar: password box
     Toolbar {
         id: mainIsland
+        archriceGlass: GlobalStates.archriceLockIdle // ArchRice
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
@@ -186,6 +203,7 @@ MouseArea {
         ToolbarTextField {
             id: passwordBox
             Layout.rightMargin: -Layout.leftMargin
+            colBackground: GlobalStates.archriceLockIdle ? Qt.rgba(1, 1, 1, 0.08) : Appearance.colors.colLayer1 // ArchRice : verre
             placeholderText: GlobalStates.screenUnlockFailed ? Translation.tr("Incorrect password") : Translation.tr("Enter password")
 
             // Style
@@ -212,6 +230,7 @@ MouseArea {
             }
 
             Keys.onPressed: event => {
+                root.archriceActivity(); // ArchRice
                 root.context.resetClearTimer();
             }
             
@@ -286,6 +305,7 @@ MouseArea {
     // Right toolbar
     Toolbar {
         id: rightIsland
+        archriceGlass: GlobalStates.archriceLockIdle // ArchRice
         anchors {
             left: mainIsland.right
             top: mainIsland.top
