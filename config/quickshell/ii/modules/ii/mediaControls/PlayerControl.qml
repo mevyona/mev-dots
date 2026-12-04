@@ -104,7 +104,7 @@ Item { // Player instance
         id: background
         anchors.fill: parent
         anchors.margins: Appearance.sizes.elevationMargin
-        color: ColorUtils.applyAlpha(blendedColors.colLayer0, root.archriceGlass ? 0.28 : 1) // ArchRice
+        color: root.archriceGlass ? "transparent" : ColorUtils.applyAlpha(blendedColors.colLayer0, 1) // ArchRice : sans cadre sur l'écran verrouillé
         radius: root.radius
 
         // ArchRice : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)

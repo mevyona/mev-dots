@@ -224,6 +224,8 @@ Variants {
                 }
             }
 
+            ArchriceCoverBackground { anchors.fill: parent } // ArchRice : pochette Spotify floutée au verrouillage
+
             WidgetCanvas {
                 id: widgetCanvas
                 width: parent.width

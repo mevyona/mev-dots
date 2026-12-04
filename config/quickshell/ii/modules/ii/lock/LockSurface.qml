@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects // ArchRice
 import Qt5Compat.GraphicalEffects
 import Quickshell.Services.UPower
 import qs
@@ -127,80 +126,6 @@ MouseArea {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Behavior on anchors.topMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    }
-
-    // ArchRice : comme sur Mac, quand Spotify est là, le fond est sa pochette floutée ; au changement de
-    // morceau, la nouvelle arrive en fondu enchaîné avec un léger zoom. Pochette téléchargée par le lecteur.
-    Item {
-        id: archriceCoverBg
-        anchors.fill: parent
-        z: -1
-        readonly property string art: archricePlayer.item?.displayedArtFilePath ?? ""
-        property Image front: coverA
-        opacity: art !== "" && front.status === Image.Ready ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-        onArtChanged: show()
-        Component.onCompleted: show()
-        function show() {
-            if (art === "" || front.source.toString() === art) return;
-            const next = front === coverA ? coverB : coverA;
-            next.source = art;
-        }
-        function swapTo(next) {
-            if (next.source.toString() !== art) return;
-            const prev = front;
-            front = next;
-            next.z = 1; prev.z = 0;
-            next.opacity = 0; next.scale = 1.12;
-            coverIn.target = next; coverZoom.target = next; coverOut.target = prev;
-            coverSwap.restart();
-        }
-        ParallelAnimation {
-            id: coverSwap
-            NumberAnimation { id: coverIn; property: "opacity"; to: 1; duration: 900; easing.type: Easing.InOutQuad }
-            NumberAnimation { id: coverZoom; property: "scale"; to: 1.04; duration: 1400; easing.type: Easing.OutCubic }
-            NumberAnimation { id: coverOut; property: "opacity"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
-        }
-
-        Item {
-            id: covers
-            anchors.fill: parent
-            layer.enabled: true
-            layer.textureSize: Qt.size(64, 36) // rendu minuscule puis agrandi : couleurs fondues
-            layer.smooth: true
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blurMax: 64
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.12
-            }
-            Image {
-                id: coverA
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(64, 64) // toute petite : agrandie puis floutée, elle devient très douce
-                asynchronous: true
-                cache: false
-                opacity: 0
-                onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverA)
-            }
-            Image {
-                id: coverB
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(64, 64)
-                asynchronous: true
-                cache: false
-                opacity: 0
-                onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverB)
-            }
-        }
-        Rectangle { // voile sombre pour la lisibilité
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.28)
-        }
     }
 
     // ArchRice : lecteur Spotify (comme sur l'écran de verrouillage de Windows), au-dessus du mot de
@@ -355,66 +280,6 @@ MouseArea {
                 }
                 color: confirmButton.enabled ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
             }
-        }
-    }
-
-    // Left toolbar
-    Toolbar {
-        id: leftIsland
-        anchors {
-            right: mainIsland.left
-            top: mainIsland.top
-            bottom: mainIsland.bottom
-            rightMargin: 10
-        }
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
-
-        // Username
-        IconAndTextPair {
-            Layout.leftMargin: 8
-            icon: "account_circle"
-            text: SystemInfo.username
-        }
-
-        // Keyboard layout (Xkb)
-        Loader {
-            Layout.rightMargin: 8
-            Layout.fillHeight: true
-
-            active: true
-            visible: active
-
-            sourceComponent: Row {
-                spacing: 8
-
-                MaterialSymbol {
-                    id: keyboardIcon
-                    anchors.verticalCenter: parent.verticalCenter
-                    fill: 1
-                    text: "keyboard_alt"
-                    iconSize: Appearance.font.pixelSize.huge
-                    color: Appearance.colors.colOnSurfaceVariant
-                }
-                Loader {
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: StyledText {
-                        text: HyprlandXkb.currentLayoutCode
-                        color: Appearance.colors.colOnSurfaceVariant
-                        animateChange: true
-                    }
-                }
-            }
-        }
-
-        // Keyboard layout (Fcitx)
-        Bar.SysTray {
-            Layout.rightMargin: 10
-            Layout.alignment: Qt.AlignVCenter
-            showSeparator: false
-            showOverflowMenu: false
-            pinnedItems: SystemTray.items.values.filter(i => i.id == "Fcitx")
-            visible: pinnedItems.length > 0
         }
     }
 

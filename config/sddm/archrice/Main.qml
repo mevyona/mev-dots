@@ -237,31 +237,6 @@ Rectangle {
         }
     }
 
-    // Gauche : utilisateur + disposition clavier
-    Pill {
-        anchors.right: centerPill.left
-        anchors.rightMargin: 12 * root.s
-        anchors.bottom: centerPill.bottom
-        width: leftRow.implicitWidth + 36 * root.s
-
-        Row {
-            id: leftRow
-            anchors.centerIn: parent
-            spacing: 6 * root.s
-            Icon { text: "account_circle"; height: 56 * root.s }
-            Label { text: root.userName; height: 56 * root.s }
-            Item { width: 12 * root.s; height: 1 }
-            Icon { text: "keyboard_alt"; height: 56 * root.s }
-            Label {
-                height: 56 * root.s
-                text: {
-                    const l = keyboard.layouts[keyboard.currentLayout];
-                    return l ? l.shortName : "us";
-                }
-            }
-        }
-    }
-
     // Droite : veille, arrêt, redémarrage
     Pill {
         anchors.left: centerPill.right
