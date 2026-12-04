@@ -140,10 +140,9 @@ Rectangle {
         signal clicked()
         width: 40 * root.s
         height: width
-        y: (56 * root.s - height) / 2
         radius: width / 2
         color: btnArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
-        Icon { id: btnIcon; anchors.centerIn: parent }
+        Icon { id: btnIcon; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter }
         MouseArea {
             id: btnArea
             anchors.fill: parent
