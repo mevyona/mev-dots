@@ -10,9 +10,21 @@ import qs.modules.common
 
 Item {
     id: archriceCoverBg
-    // pochette Spotify, chargée directement depuis son adresse
+    // pochette téléchargée par le lecteur (PlayerControl) : même nom de fichier
     readonly property var spotify: MprisController.players.find(p => MprisController.isSpotify(p)) ?? null
-    readonly property string art: GlobalStates.screenLocked ? (spotify?.trackArtUrl ?? "") : ""
+    readonly property string artUrl: spotify?.trackArtUrl ?? ""
+    readonly property string art: (GlobalStates.screenLocked && artUrl !== "") ? Qt.resolvedUrl(`${Directories.coverArt}/${Qt.md5(artUrl)}`) : ""
+    // le fichier peut ne pas être encore téléchargé : on réessaie
+    Timer {
+        interval: 700
+        repeat: true
+        running: archriceCoverBg.art !== "" && archriceCoverBg.front.source.toString() !== archriceCoverBg.art
+        onTriggered: {
+            const next = archriceCoverBg.front === coverA ? coverB : coverA;
+            next.source = "";
+            next.source = archriceCoverBg.art;
+        }
+    }
     property Image front: coverA
     opacity: art !== "" && front.status === Image.Ready ? 1 : 0
     visible: opacity > 0

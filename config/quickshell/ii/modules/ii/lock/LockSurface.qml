@@ -9,6 +9,7 @@ import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.common.panels.lock
 import qs.modules.ii.bar as Bar
+import qs.modules.ii.mediaControls as Media // ArchRice
 import qs.modules.ii.onScreenDisplay.indicators as Osd // ArchRice
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -140,8 +141,13 @@ MouseArea {
         }
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
-        sourceComponent: ArchriceLockPlayer {
+        sourceComponent: Media.PlayerControl {
             player: root.archriceSpotify
+            implicitWidth: Appearance.sizes.mediaControlsWidth
+            implicitHeight: Appearance.sizes.mediaControlsHeight
+            radius: Appearance.rounding.normal
+            archriceClickToFocus: false
+            archriceGlass: true
         }
     }
 
