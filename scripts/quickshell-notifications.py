@@ -2,7 +2,7 @@
 # ArchRice : notifications plus visibles dans Quickshell (end-4) : bulles opaques et plus
 # claires, et un peu plus larges (440 px au lieu de 410).
 # Les notifications fermées par leur application restent dans le journal.
-# Pas de bouton d'action vide.
+# Pas de bouton d'action vide. Glisser une bulle vers le haut la ferme.
 # Badge rouge avec le nombre de notifications non lues, sur la cloche de la barre du haut.
 # (la durée d'affichage, 10 s, est réglée dans config.json par install.sh)
 # Usage : python3 scripts/quickshell-notifications.py [~/.config/quickshell/ii]
@@ -71,6 +71,66 @@ EDITS = {
          "            color: \"white\" // ArchRice\n            text: Notifications.unread\n"),
     ],
 }
+
+# Bulles : glisser vers le haut (clic maintenu, ou deux doigts vers le haut sur le pavé
+# tactile) les fait disparaître, comme sur un téléphone
+EDITS["modules/common/widgets/NotificationGroup.qml"] += [
+        ("        onDragReleased: (diffX, diffY) => {\n"
+         "            if (Math.abs(diffX) > root.dragConfirmThreshold)\n"
+         "                root.destroyWithAnimation(diffX < 0);\n"
+         "            else \n",
+         "        onDragReleased: (diffX, diffY) => {\n"
+         "            if (Math.abs(diffX) > root.dragConfirmThreshold)\n"
+         "                root.destroyWithAnimation(diffX < 0);\n"
+         "            else if (root.popup && diffY < -40 && Math.abs(diffY) > Math.abs(diffX)) // ArchRice\n"
+         "                root.archriceSwipeUp();\n"
+         "            else \n"),
+        ("    function toggleExpanded() {\n",
+         "    // ArchRice : disparition vers le haut\n"
+         "    property real archriceUpForced: 0\n"
+         "    property bool archriceLeaving: false\n"
+         "    property real archriceWheelAcc: 0\n"
+         "    readonly property real archriceUpY: archriceLeaving ? archriceUpForced\n"
+         "        : (root.popup && dragManager.dragging && Math.abs(dragManager.dragDiffY) > Math.abs(dragManager.dragDiffX))\n"
+         "            ? Math.min(0, dragManager.dragDiffY) : 0\n"
+         "    function archriceSwipeUp() {\n"
+         "        if (archriceLeaving) return;\n"
+         "        archriceUpForced = archriceUpY;\n"
+         "        archriceLeaving = true;\n"
+         "        archriceUpAnim.from = archriceUpForced;\n"
+         "        archriceUpAnim.to = -(root.height + 30);\n"
+         "        archriceUpAnim.start();\n"
+         "    }\n"
+         "    NumberAnimation {\n"
+         "        id: archriceUpAnim\n"
+         "        target: root\n"
+         "        property: \"archriceUpForced\"\n"
+         "        duration: 220\n"
+         "        easing.type: Easing.InCubic\n"
+         "        onFinished: root.notifications.forEach(notif => Qt.callLater(() => Notifications.discardNotification(notif.notificationId)))\n"
+         "    }\n"
+         "    WheelHandler {\n"
+         "        enabled: root.popup\n"
+         "        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad\n"
+         "        onWheel: event => {\n"
+         "            if (event.pixelDelta.y === 0) return; // molette classique : ignorée\n"
+         "            root.archriceWheelAcc += event.pixelDelta.y;\n"
+         "            archriceWheelReset.restart();\n"
+         "            if (root.archriceWheelAcc < -60) root.archriceSwipeUp();\n"
+         "        }\n"
+         "    }\n"
+         "    Timer { id: archriceWheelReset; interval: 300; onTriggered: root.archriceWheelAcc = 0 }\n"
+         "\n"
+         "    function toggleExpanded() {\n"),
+        ("        radius: Appearance.rounding.normal\n        anchors.leftMargin: root.xOffset\n",
+         "        radius: Appearance.rounding.normal\n        anchors.leftMargin: root.xOffset\n"
+         "        // ArchRice : suit le doigt vers le haut et s'efface\n"
+         "        transform: Translate {\n"
+         "            y: root.archriceUpY\n"
+         "            Behavior on y { enabled: !dragManager.dragging && !root.archriceLeaving; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }\n"
+         "        }\n"
+         "        opacity: 1 + Math.min(0, root.archriceUpY) / Math.max(1, root.height + 30)\n"),
+]
 
 out = []
 for rel, edits in EDITS.items():
