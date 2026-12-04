@@ -84,23 +84,47 @@ EDITS = {
                 Layout.maximumWidth: 260
                 // (BarGroup n'accepte que des éléments visuels : minuteur et survol vivent ici)
                 Timer { id: archriceMediaHide; interval: 3000; onTriggered: archriceMediaGroup.shown = archriceMediaGroup.playing }
-                // fine ligne de progression du morceau, en bas de la pastille
-                Rectangle {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 13 }
-                    height: 2
-                    radius: 1
-                    color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.85)
-                    visible: (MprisController.activePlayer?.length ?? 0) > 0
-                    Rectangle {
-                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                        radius: 1
-                        color: Appearance.colors.colPrimary
-                        width: parent.width * Math.max(0, Math.min(1, (MprisController.activePlayer?.position ?? 0) / Math.max(1, MprisController.activePlayer?.length ?? 1)))
-                        Behavior on width { NumberAnimation { duration: 400 } }
-                    }
-                }
                 // survol : ouvre le lecteur (pas pendant/juste après le glissement d'une notification)
                 HoverHandler { onHoveredChanged: GlobalStates.archriceMediaHovered = hovered }
+            }
+            // mini visualiseur (cava, 5 barres), seulement pendant la lecture
+            Item {
+                id: archriceVisualizer
+                readonly property bool live: MprisController.activePlayer?.isPlaying ?? false
+                property var levels: [0, 0, 0, 0, 0]
+                Layout.alignment: Qt.AlignVCenter
+                Layout.rightMargin: 6
+                implicitWidth: 5 * 3 + 4 * 2
+                implicitHeight: 14
+                opacity: live ? 1 : 0.4
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Process {
+                    running: archriceVisualizer.live
+                    command: ["cava", "-p", Quickshell.env("HOME") + "/.config/hypr/scripts/cava-mini.conf"]
+                    stdout: SplitParser {
+                        onRead: data => {
+                            const v = data.split(";").map(x => parseFloat(x)).filter(x => !isNaN(x));
+                            if (v.length >= 5) archriceVisualizer.levels = v.slice(0, 5);
+                        }
+                    }
+                    onRunningChanged: if (!running) archriceVisualizer.levels = [0, 0, 0, 0, 0]
+                }
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Repeater {
+                        model: 5
+                        Rectangle {
+                            required property int index
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            radius: 1.5
+                            height: Math.max(3, archriceVisualizer.height * Math.min(1, archriceVisualizer.levels[index] / 100))
+                            color: Appearance.colors.colPrimary
+                            Behavior on height { NumberAnimation { duration: 60 } }
+                        }
+                    }
+                }
             }
         }
 
@@ -358,6 +382,11 @@ EDITS["modules/ii/bar/BarContent.qml"].append((
     "        }\n"
     "    }\n\n    FocusedScrollMouseArea { // Right side | scroll to change volume\n",
 ))
+
+EDITS["modules/ii/bar/BarContent.qml"].append(
+    ("import Quickshell.Services.UPower\n", "import Quickshell.Services.UPower\nimport Quickshell.Widgets // ArchRice\n"))
+EDITS["modules/ii/bar/BarContent.qml"].append(
+    ("import Quickshell.Widgets // ArchRice\n", "import Quickshell.Widgets // ArchRice\nimport Quickshell.Io // ArchRice : cava\n"))
 
 # Barre : groupe RAM/CPU retiré (place pour le lecteur et la météo)
 EDITS["modules/ii/bar/BarContent.qml"].append((
