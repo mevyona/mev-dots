@@ -194,10 +194,13 @@ Item { // Notification item area
                     text: root.notificationObject.summary || ""
                 }
                 StyledText {
-                    opacity: !root.expanded ? 1 : 0
+                    // ArchRice : notification seule → passage direct au texte déplié, sans fondu
+                    // (le texte s'éteignait un instant : flash au survol)
+                    opacity: (!root.expanded || root.onlyNotification) ? 1 : 0
                     visible: opacity > 0
                     Layout.fillWidth: true
                     Behavior on opacity {
+                        enabled: !root.onlyNotification
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     font.pixelSize: root.fontSize
