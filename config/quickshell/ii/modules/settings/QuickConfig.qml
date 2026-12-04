@@ -226,18 +226,16 @@ ContentPage {
             }
         }
 
-        ConfigSwitch { // ArchRice : interface et fenêtres en verre
+        ConfigSwitch { // ArchRice : interface en verre (les fenêtres ne changent pas)
             buttonIcon: "water_drop"
             text: Translation.tr("Liquid glass")
             checked: Config.options.appearance.transparency.archriceGlass
             onCheckedChanged: {
                 if (checked === Config.options.appearance.transparency.archriceGlass) return;
                 Config.options.appearance.transparency.archriceGlass = checked;
-                look.glass = checked;
-                applyTimer.restart();
             }
             StyledToolTip {
-                text: Translation.tr("Translucent shell and windows with blur behind them")
+                text: Translation.tr("Glass-like bar, sidebars and menus")
             }
         }
     }
@@ -362,7 +360,6 @@ ContentPage {
                 property bool blur: true
                 property int blurSize: 12
                 property int blurPasses: 3
-                property bool glass: false // ArchRice : Liquid glass (voir Transparency)
             }
         }
 
@@ -372,16 +369,10 @@ ContentPage {
             interval: 120
             onTriggered: {
                 lookFile.writeAdapter();
-                // Liquid glass : fenêtres translucides et flou forcé (mêmes règles que custom/general.lua)
-                const g = look.glass;
-                const active = g ? Math.min(look.activeOpacity, 0.88) : look.activeOpacity;
-                const inactive = g ? Math.min(look.inactiveOpacity, 0.8) : look.inactiveOpacity;
-                const blurOn = g || look.blur;
-                const size = g ? Math.max(look.blurSize, 10) : look.blurSize;
                 Quickshell.execDetached(["hyprctl", "eval",
-                    `hl.config({ decoration = { active_opacity = ${active.toFixed(2)}, `
-                    + `inactive_opacity = ${inactive.toFixed(2)}, `
-                    + `blur = { enabled = ${blurOn}, size = ${size}, passes = ${look.blurPasses} } } })`]);
+                    `hl.config({ decoration = { active_opacity = ${look.activeOpacity.toFixed(2)}, `
+                    + `inactive_opacity = ${look.inactiveOpacity.toFixed(2)}, `
+                    + `blur = { enabled = ${look.blur}, size = ${look.blurSize}, passes = ${look.blurPasses} } } })`]);
             }
         }
 
