@@ -878,6 +878,8 @@ Item {
 
                 Rectangle {
                     id: bubble
+                    // image seule (sans texte) : pas de bulle de couleur autour, image aux coins arrondis
+                    readonly property bool imageOnly: msgItem.hasImages && msgItem.modelData.body === "" && !msgItem.modelData.code
                     anchors.right: msgItem.modelData.sent ? parent.right : undefined
                     anchors.left: msgItem.modelData.sent ? undefined : parent.left
                     // arrondi + 2 px : sinon un demi-pixel manquant renvoie la dernière lettre à la ligne
@@ -886,14 +888,15 @@ Item {
                                     msgItem.width * 0.82)
                     implicitHeight: bubbleCol.implicitHeight + 14
                     radius: Appearance.rounding.normal
-                    color: msgItem.modelData.sent ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
+                    color: bubble.imageOnly ? "transparent"
+                         : msgItem.modelData.sent ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
 
                     ColumnLayout {
                         id: bubbleCol
                         anchors.fill: parent
-                        anchors.margins: 7
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
+                        anchors.margins: bubble.imageOnly ? 0 : 7
+                        anchors.leftMargin: bubble.imageOnly ? 0 : 12
+                        anchors.rightMargin: bubble.imageOnly ? 0 : 12
                         spacing: 4
                         StyledText {
                             visible: !msgItem.modelData.sent && (phoneTab.openThread?.addresses.length ?? 0) > 1
@@ -926,7 +929,22 @@ Item {
                                     anchors.fill: parent
                                     visible: !anim.visible
                                     fillMode: Image.PreserveAspectFit
-                                    horizontalAlignment: Image.AlignLeft
+                                    horizontalAlignment: msgItem.modelData.sent ? Image.AlignRight : Image.AlignLeft
+                                    layer.enabled: true
+                                    layer.effect: OpacityMask {
+                                        maskSource: Rectangle {
+                                            width: still.width
+                                            height: still.height
+                                            color: "transparent"
+                                            Rectangle {
+                                                x: msgItem.modelData.sent ? parent.width - still.paintedWidth : 0
+                                                y: (parent.height - still.paintedHeight) / 2
+                                                width: still.paintedWidth
+                                                height: still.paintedHeight
+                                                radius: Appearance.rounding.normal
+                                            }
+                                        }
+                                    }
                                     asynchronous: true
                                     sourceSize.width: 600
                                     source: thumb.modelData.local ? "file://" + encodeURI(thumb.modelData.local)
@@ -937,7 +955,22 @@ Item {
                                     anchors.fill: parent
                                     visible: thumb.isGif && status === AnimatedImage.Ready
                                     fillMode: Image.PreserveAspectFit
-                                    horizontalAlignment: Image.AlignLeft
+                                    horizontalAlignment: msgItem.modelData.sent ? Image.AlignRight : Image.AlignLeft
+                                    layer.enabled: true
+                                    layer.effect: OpacityMask {
+                                        maskSource: Rectangle {
+                                            width: anim.width
+                                            height: anim.height
+                                            color: "transparent"
+                                            Rectangle {
+                                                x: msgItem.modelData.sent ? parent.width - anim.paintedWidth : 0
+                                                y: (parent.height - anim.paintedHeight) / 2
+                                                width: anim.paintedWidth
+                                                height: anim.paintedHeight
+                                                radius: Appearance.rounding.normal
+                                            }
+                                        }
+                                    }
                                     asynchronous: true
                                     playing: visible && phoneTab.active
                                     source: thumb.isGif && thumb.fullPath ? "file://" + encodeURI(thumb.fullPath) : ""
@@ -1009,7 +1042,7 @@ Item {
                         }
                         StyledText {
                             id: timeLabel
-                            Layout.alignment: Qt.AlignRight
+                            Layout.alignment: (bubble.imageOnly && !msgItem.modelData.sent) ? Qt.AlignLeft : Qt.AlignRight
                             text: phoneTab.timeText(msgItem.modelData.date)
                                 + (phoneTab.timeText(msgItem.modelData.date).includes(":") ? "" : " " + Qt.formatTime(new Date(msgItem.modelData.date), "hh:mm"))
                             font.pixelSize: Appearance.font.pixelSize.smallest
