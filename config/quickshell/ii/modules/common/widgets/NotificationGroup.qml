@@ -41,7 +41,17 @@ MouseArea { // Notification group area
     }
 
     hoverEnabled: true
+    // ArchRice : se déplie au survol (plus de flèche), se replie peu après la sortie de la souris
+    Timer {
+        id: archriceCollapse
+        interval: 350
+        onTriggered: if (!root.containsMouse && root.expanded) root.toggleExpanded()
+    }
     onContainsMouseChanged: {
+        if (root.containsMouse) {
+            archriceCollapse.stop();
+            if (!root.expanded) root.toggleExpanded();
+        } else archriceCollapse.restart();
         if (!root.popup) return;
         if (root.containsMouse) root.notifications.forEach(notif => {
             Notifications.cancelTimeout(notif.notificationId);
@@ -250,12 +260,12 @@ MouseArea { // Notification group area
                     Layout.fillWidth: true
                     property real fontSize: Appearance.font.pixelSize.smaller
                     property bool showAppName: root.multipleNotifications
-                    implicitHeight: Math.max(topTextRow.implicitHeight, expandButton.implicitHeight)
+                    implicitHeight: topTextRow.implicitHeight
 
                     RowLayout {
                         id: topTextRow
                         anchors.left: parent.left
-                        anchors.right: expandButton.left
+                        anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 5
                         StyledText {
@@ -280,20 +290,6 @@ MouseArea { // Notification group area
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
                             font.pixelSize: topRow.fontSize
                             color: Appearance.colors.colSubtext
-                        }
-                    }
-                    NotificationGroupExpandButton {
-                        id: expandButton
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        count: root.notificationCount
-                        expanded: root.expanded
-                        fontSize: topRow.fontSize
-                        onClicked: { root.toggleExpanded() }
-                        altAction: () => { root.toggleExpanded() }
-
-                        StyledToolTip {
-                            text: Translation.tr("Tip: right-clicking a group\nalso expands it")
                         }
                     }
                 }

@@ -254,7 +254,7 @@ Item { // Notification item area
                                 Layout.fillWidth: true
                                 buttonText: Translation.tr("Close")
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {
@@ -272,7 +272,7 @@ Item { // Notification item area
 
                             Repeater {
                                 id: actionRepeater
-                                model: notificationObject.actions.filter(a => (a.text ?? "").trim() !== "") // ArchRice
+                                model: notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default") // ArchRice : pas de bouton « Show » (le clic sur la notification le fait)
                                 NotificationActionButton {
                                     id: notifAction
                                     required property var modelData
@@ -288,7 +288,7 @@ Item { // Notification item area
                             NotificationActionButton {
                                 Layout.fillWidth: true
                                 urgency: notificationObject.urgency
-                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
+                                implicitWidth: (notificationObject.actions.filter(a => (a.text ?? "").trim() !== "" && a.identifier !== "default").length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
                                 onClicked: {
