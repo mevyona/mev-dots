@@ -278,6 +278,9 @@ MouseArea { // Notification group area
                         anchors.verticalCenter: parent.verticalCenter
                         implicitWidth: 26
                         implicitHeight: 26
+                        padding: 0 // icône centrée (les marges de 15 px ne laissaient pas de place)
+                        leftPadding: 0
+                        rightPadding: 0
                         urgency: notif?.urgency ?? NotificationUrgency.Normal
                         onClicked: root.destroyWithAnimation()
                         contentItem: MaterialSymbol {

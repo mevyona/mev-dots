@@ -155,6 +155,9 @@ Item { // Notification item area
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 30
             implicitHeight: 30
+            padding: 0 // icône centrée (les marges de 15 px ne laissaient pas de place)
+            leftPadding: 0
+            rightPadding: 0
             urgency: notificationObject.urgency
             onClicked: root.destroyWithAnimation()
             contentItem: MaterialSymbol {
