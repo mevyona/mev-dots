@@ -94,7 +94,7 @@ Scope {
 
     Loader {
         id: osdLoader
-        active: GlobalStates.osdVolumeOpen
+        active: GlobalStates.osdVolumeOpen && !GlobalStates.screenLocked // ArchRice : l'écran verrouillé a son propre indicateur
 
         sourceComponent: PanelWindow {
             id: osdRoot

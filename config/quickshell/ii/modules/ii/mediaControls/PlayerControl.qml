@@ -26,6 +26,7 @@ Item { // Player instance
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
     property bool archriceClickToFocus: true // ArchRice : faux sur l'écran de verrouillage
+    property bool archriceGlass: false // ArchRice : carte translucide, fondue dans le fond (écran de verrouillage)
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
@@ -97,12 +98,13 @@ Item { // Player instance
 
     StyledRectangularShadow {
         target: background
+        visible: !root.archriceGlass // ArchRice
     }
     Rectangle { // Background
         id: background
         anchors.fill: parent
         anchors.margins: Appearance.sizes.elevationMargin
-        color: ColorUtils.applyAlpha(blendedColors.colLayer0, 1)
+        color: ColorUtils.applyAlpha(blendedColors.colLayer0, root.archriceGlass ? 0.28 : 1) // ArchRice
         radius: root.radius
 
         // ArchRice : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)
@@ -124,6 +126,7 @@ Item { // Player instance
 
         StyledImage {
             id: blurredArt
+            visible: !root.archriceGlass // ArchRice : le fond flouté de l'écran suffit
             anchors.fill: parent
             source: root.displayedArtFilePath
             fillMode: Image.PreserveAspectCrop
