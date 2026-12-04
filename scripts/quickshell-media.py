@@ -342,6 +342,18 @@ EDITS["modules/ii/bar/BarContent.qml"].append((
     "            id: leftCenterGroup\n            visible: false // ArchRice : RAM/CPU retirés\n            anchors.verticalCenter: parent.verticalCenter\n",
 ))
 
+# Barre : plus de réglage du volume / de la luminosité à la molette sur les côtés (ni l'indice)
+EDITS["modules/ii/bar/BarContent.qml"] += [
+    ("        onScrollDown: Brightness.decreaseBrightness()\n        onScrollUp: Brightness.increaseBrightness()\n",
+     "        // ArchRice : pas de luminosité à la molette\n"),
+    ("        onScrollDown: Audio.decrementVolume();\n        onScrollUp: Audio.incrementVolume();\n",
+     "        // ArchRice : pas de volume à la molette\n"),
+    ("        ScrollHint {\n            reveal: barLeftSideMouseArea.hovered\n",
+     "        ScrollHint {\n            reveal: false // ArchRice\n"),
+    ("        ScrollHint {\n            reveal: barRightSideMouseArea.hovered\n",
+     "        ScrollHint {\n            reveal: false // ArchRice\n"),
+]
+
 out = []
 for rel, edits in EDITS.items():
     path = os.path.join(root, rel)
