@@ -305,8 +305,8 @@ run "Config rofi" bash -c 'rm -rf ~/.config/rofi && mkdir -p ~/.config/rofi && c
 info "Config fish"
 run "Config fish" bash -c 'rm -rf ~/.config/fish && cp -r ./config/fish ~/.config/'
 
-# fastfetch (« ff ») : image à la place du logo (config/fastfetch, image : logo.png)
-mkdir -p ~/.config/fastfetch && cp -r ./config/fastfetch/. ~/.config/fastfetch/
+# fastfetch ; « ff » (fonction fish) affiche une image au hasard de ~/Pictures/fastfetch
+mkdir -p ~/.config/fastfetch ~/Pictures/fastfetch && cp -r ./config/fastfetch/. ~/.config/fastfetch/
 
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != */fish ]]; then
     info "Shell de connexion : fish"

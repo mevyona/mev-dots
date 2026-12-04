@@ -24,7 +24,6 @@ alias lsa='ls -aF'
 alias sn='shutdown now'
 
 alias c='clear'
-alias ff='fastfetch'
 
 set -l main_color E2C0FC
 set -l accent_color B4BEFE
