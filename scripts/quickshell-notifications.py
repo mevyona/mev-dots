@@ -29,10 +29,27 @@ EDITS = {
     # disparaît du téléphone, Spotify…) reste dans la barre de droite ; seule la bulle se ferme
     "services/Notifications.qml": [(
         "            if (notification === null) {\n                root.discardNotification(notificationId);\n            }\n",
-        "            if (notification === null) { // ArchRice : gardée dans le journal\n"
+        "            if (notification === null) { // ArchRice : gardée dans le journal, contenu figé\n"
+        "                const k = archriceKeep;\n"
+        "                appIcon = k.appIcon ?? \"\"; appName = k.appName ?? \"\"; body = k.body ?? \"\";\n"
+        "                image = k.image ?? \"\"; summary = k.summary ?? \"\"; urgency = k.urgency ?? \"normal\";\n"
         "                if (root.list.some(n => n.notificationId === notificationId))\n"
         "                    root.timeoutNotification(notificationId);\n"
         "            }\n",
+    ), (
+        "        property Timer timer\n",
+        "        property Timer timer\n"
+        "        // ArchRice : dernier contenu connu, remis quand l'appli ferme la notification\n"
+        "        property var archriceKeep: ({})\n"
+        "        function archriceSave() {\n"
+        "            if (notification) archriceKeep = { appIcon, appName, body, image, summary, urgency };\n"
+        "        }\n"
+        "        onSummaryChanged: archriceSave()\n"
+        "        onBodyChanged: archriceSave()\n"
+        "        onAppNameChanged: archriceSave()\n"
+        "        onAppIconChanged: archriceSave()\n"
+        "        onImageChanged: archriceSave()\n"
+        "        Component.onCompleted: archriceSave()\n",
     )],
     "modules/ii/bar/NotificationUnreadCount.qml": [
         ("    iconSize: Appearance.font.pixelSize.larger\n",
