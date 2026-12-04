@@ -233,6 +233,7 @@ ContentPage {
             onCheckedChanged: {
                 if (checked === Config.options.appearance.transparency.archriceGlass) return;
                 Config.options.appearance.transparency.archriceGlass = checked;
+                Quickshell.execDetached(["bash", "-c", "sleep 0.5; hyprctl reload"]); // flou derrière le verre (custom/rules.lua)
             }
             StyledToolTip {
                 text: Translation.tr("Glass-like bar, sidebars and menus")

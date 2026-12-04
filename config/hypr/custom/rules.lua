@@ -41,6 +41,7 @@ hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
 -- désactivé, toutes les fenêtres deviennent opaques (règles ci-dessus et réglages de look.json
 -- ignorés). La page Settings recharge Hyprland après un changement (modules/settings/QuickConfig.qml).
 local transparencyOn = true
+local liquidGlass = false
 local shellConfig = io.open(os.getenv("HOME") .. "/.config/illogical-impulse/config.json", "r")
 if shellConfig then
     local block = shellConfig:read("a"):match('"transparency"%s*:%s*(%b{})')
@@ -48,6 +49,12 @@ if shellConfig then
     if block and block:match('"enable"%s*:%s*false') then
         transparencyOn = false
     end
+    liquidGlass = block ~= nil and block:match('"archriceGlass"%s*:%s*true') ~= nil
+end
+-- « Liquid glass » : l'interface est plus translucide ; sans ce seuil plus bas, Hyprland ne
+-- floute pas ce qui est derrière (ignore_alpha 0.79 d'end-4) et le texte devient illisible
+if liquidGlass then
+    hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.4 })
 end
 if not transparencyOn then
     hl.window_rule({ match = { class = ".*" }, opacity = "1.0 override 1.0 override" })
