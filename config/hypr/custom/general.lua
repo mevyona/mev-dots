@@ -69,7 +69,7 @@ hl.config({
 -- Transparence et flou des fenêtres : réglables dans Settings > Quick > Windows (Quickshell),
 -- qui les applique en direct et les enregistre dans look.json, relu ici au démarrage.
 -- L'opacité multiplie celle des règles par application (rules.lua).
-local look = { activeOpacity = 1.0, inactiveOpacity = 1.0, blur = true, blurSize = 12, blurPasses = 3 }
+local look = { activeOpacity = 1.0, inactiveOpacity = 1.0, blur = true, blurSize = 12, blurPasses = 3, glass = false }
 local lookFile = io.open(os.getenv("HOME") .. "/.config/hypr/custom/look.json", "r")
 if lookFile then
     local text = lookFile:read("a")
@@ -81,6 +81,13 @@ if lookFile then
             look[key] = tonumber(value) or look[key]
         end
     end
+end
+-- Liquid glass (Settings > Quick > Transparency) : fenêtres translucides et flou forcé
+if look.glass then
+    look.activeOpacity = math.min(look.activeOpacity, 0.88)
+    look.inactiveOpacity = math.min(look.inactiveOpacity, 0.8)
+    look.blur = true
+    look.blurSize = math.max(look.blurSize, 10)
 end
 hl.config({
     decoration = {

@@ -121,6 +121,7 @@ Singleton {
                     property bool automatic: true
                     property real backgroundTransparency: 0.11
                     property real contentTransparency: 0.57
+                    property bool archriceGlass: false // ArchRice : « Liquid glass » (interface et fenêtres en verre)
                 }
                 property JsonObject wallpaperTheming: JsonObject {
                     property bool enableAppsAndShell: true
