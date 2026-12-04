@@ -599,6 +599,8 @@ def notify_code(code, source):
 
 def battery_alert(charging, charge, state):
     """Alerte une fois sous 15 % (sans charger) et une fois à 100 % en charge."""
+    if charge < 0:
+        return  # inconnue (juste après la connexion du téléphone)
     if charge <= 15 and not charging:
         if not state.get("low"):
             state["low"] = True
