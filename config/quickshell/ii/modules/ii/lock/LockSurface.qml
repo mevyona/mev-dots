@@ -159,6 +159,11 @@ MouseArea {
         }
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
+        // ArchRice : quand la barre se cache, le lecteur descend prendre sa place
+        transform: Translate {
+            y: root.archriceIdle ? mainIsland.height + 12 : 0
+            Behavior on y { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
+        }
         sourceComponent: Media.PlayerControl {
             player: root.archriceSpotify
             implicitWidth: Appearance.sizes.mediaControlsWidth
