@@ -26,7 +26,7 @@ Item {
             next.source = archriceCoverBg.art;
         }
     }
-    property Image front: coverA
+    property var front: coverA
     opacity: art !== "" && front.status === Image.Ready ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
@@ -53,58 +53,75 @@ Item {
         NumberAnimation { id: coverOut; property: "opacity"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
     }
 
+    // ArchRice : mouvement « à la Apple » (fond animé d'Apple Music) : la pochette en fond, plus
+    // plusieurs copies géantes qui tournent lentement, chacune à sa vitesse et dans son sens ;
+    // sous le flou, les couleurs se mélangent et ondulent comme un liquide.
+    component FluidCover: Item {
+        id: fc
+        anchors.fill: parent
+        property alias source: base.source
+        readonly property alias status: base.status
+        signal archriceReady
+        opacity: 0
+        readonly property real big: Math.max(width, height)
+        Image {
+            id: base
+            width: 200; height: 200
+            sourceSize: Qt.size(200, 200) // petite : agrandie puis floutée
+            asynchronous: true
+            cache: false
+            onStatusChanged: if (status === Image.Ready) fc.archriceReady()
+        }
+        // la pochette entière, immobile, pour qu'il n'y ait jamais de trou
+        ShaderEffectSource { sourceItem: base; hideSource: true; anchors.fill: parent; smooth: true }
+        Repeater {
+            // x, y : centre (fraction de l'écran) ; s : taille ; d : durée d'un tour (s) ; sens
+            model: [
+                { x: 0.25, y: 0.30, s: 1.15, d: 46, dir: 1, o: 1.0, a: 0 },
+                { x: 0.78, y: 0.72, s: 1.00, d: 62, dir: -1, o: 1.0, a: 120 },
+                { x: 0.55, y: 0.45, s: 0.75, d: 34, dir: 1, o: 0.85, a: 240 },
+                { x: 0.18, y: 0.82, s: 0.65, d: 54, dir: -1, o: 0.8, a: 60 }
+            ]
+            delegate: ShaderEffectSource {
+                required property var modelData
+                sourceItem: base
+                smooth: true
+                width: fc.big * modelData.s
+                height: width
+                x: fc.width * modelData.x - width / 2
+                y: fc.height * modelData.y - height / 2
+                opacity: modelData.o
+                RotationAnimation on rotation {
+                    running: archriceCoverBg.visible
+                    from: modelData.a
+                    to: modelData.a + 360 * modelData.dir
+                    duration: modelData.d * 1500 // un peu plus lent que la liste
+                    loops: Animation.Infinite
+                }
+            }
+        }
+    }
+
     Item {
         id: covers
-        // ArchRice : très légère dérive permanente (agrandi pour que les bords ne se voient pas)
-        anchors.centerIn: parent
-        width: parent.width * 1.12
-        height: parent.height * 1.12
-        property real t: 0
-        NumberAnimation on t {
-            running: archriceCoverBg.visible
-            from: 0; to: 2 * Math.PI
-            duration: 40000
-            loops: Animation.Infinite
-        }
-        transform: [
-            Translate {
-                x: Math.sin(covers.t) * archriceCoverBg.width * 0.025
-                y: Math.sin(covers.t * 2) * archriceCoverBg.height * 0.02
-            },
-            Rotation {
-                origin.x: covers.width / 2; origin.y: covers.height / 2
-                angle: Math.sin(covers.t) * 1.2
-            }
-        ]
+        anchors.fill: parent
         layer.enabled: true
         layer.textureSize: Qt.size(240, 135) // rendu réduit puis agrandi : couleurs fondues
         layer.smooth: true
         layer.effect: MultiEffect {
             blurEnabled: true
             blurMax: 64
-            blur: 0.6 // flou modéré : on devine encore la pochette
-            saturation: 0.25
+            blur: 0.6
+            saturation: 0.35
             brightness: -0.12
         }
-        Image {
+        FluidCover {
             id: coverA
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(200, 200) // petite : agrandie puis floutée
-            asynchronous: true
-            cache: false
-            opacity: 0
-            onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverA)
+            onArchriceReady: archriceCoverBg.swapTo(coverA)
         }
-        Image {
+        FluidCover {
             id: coverB
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(200, 200)
-            asynchronous: true
-            cache: false
-            opacity: 0
-            onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverB)
+            onArchriceReady: archriceCoverBg.swapTo(coverB)
         }
     }
     Rectangle { // voile sombre pour la lisibilité
