@@ -1,4 +1,6 @@
 pragma Singleton
+import qs
+import qs.services
 import qs.modules.common
 import QtQuick
 import Quickshell
@@ -10,8 +12,11 @@ import Quickshell.Wayland
 Singleton {
     id: root
 
-    property alias inhibit: idleInhibitor.enabled
-    inhibit: false
+    property bool inhibit: false
+    // ArchRice : verrouillé avec Spotify en lecture → pas d'extinction ni de mise en veille
+    // tant que la musique joue (le lecteur du verrouillage reste affiché)
+    readonly property bool archriceMusicLocked: GlobalStates.screenLocked
+        && MprisController.players.some(p => MprisController.isSpotify(p) && p.isPlaying)
 
     Connections {
         target: Persistent
@@ -35,6 +40,7 @@ Singleton {
 
     IdleInhibitor {
         id: idleInhibitor
+        enabled: root.inhibit || root.archriceMusicLocked
         window: PanelWindow {
             // Inhibitor requires a "visible" surface
             // Actually not lol

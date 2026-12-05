@@ -12,6 +12,7 @@ import qs.modules.ii.bar as Bar
 import qs.modules.ii.mediaControls as Media // ArchRice
 import qs.modules.ii.onScreenDisplay.indicators as Osd // ArchRice
 import Quickshell
+import Quickshell.Hyprland // ArchRice : cacher le curseur
 import Quickshell.Services.SystemTray
 
 MouseArea {
@@ -76,7 +77,16 @@ MouseArea {
         running: true
         onTriggered: GlobalStates.archriceLockIdle = true
     }
-    Component.onDestruction: GlobalStates.archriceLockIdle = false
+    // le curseur disparaît avec le reste : Hyprland le cache dès qu'il est immobile
+    // (délai quasi nul) pendant la veille, et le remontre au premier mouvement
+    function archriceCursorHidden(hidden) {
+        Hyprland.dispatch(`function() hl.config({cursor = {inactive_timeout = ${hidden ? 0.1 : 0}}}) end`);
+    }
+    onArchriceIdleChanged: archriceCursorHidden(archriceIdle)
+    Component.onDestruction: {
+        GlobalStates.archriceLockIdle = false;
+        archriceCursorHidden(false);
+    }
 
     // Key presses
     property bool ctrlHeld: false
