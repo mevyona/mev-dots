@@ -79,7 +79,9 @@ Item { // Player instance
         id: coverArtDownloader
         property string targetFile: root.artUrl
         property string artFilePath: root.artFilePath
-        command: [ "bash", "-c", `[ -f ${artFilePath} ] || curl -4 -sSL '${targetFile}' -o '${artFilePath}'` ]
+        // ArchRice : téléchargement dans un fichier temporaire puis renommage, pour que personne
+        // (fond du verrouillage) ne lise une pochette à moitié écrite ; fichier vide = refait
+        command: [ "bash", "-c", `[ -s '${artFilePath}' ] || { t=$(mktemp '${artFilePath}.part.XXXXXX') && curl -4 -fsSL '${targetFile}' -o "$t" && mv -f "$t" '${artFilePath}'; rm -f "$t"; }` ]
         onExited: (exitCode, exitStatus) => {
             root.downloaded = true
         }

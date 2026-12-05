@@ -34,9 +34,11 @@ MouseArea {
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton
     onPressed: mouse => {
+        root.archriceActivity(); // ArchRice
         forceFieldFocus();
     }
     onPositionChanged: mouse => {
+        root.archriceActivity(); // ArchRice
         forceFieldFocus();
     }
 
@@ -61,9 +63,25 @@ MouseArea {
         toolbarOpacity = 1;
     }
 
+    // ArchRice : 3 s sans souris ni clavier → l'heure disparaît et la barre (mot de passe,
+    // arrêt) glisse vers le bas ; tout revient au moindre mouvement ou appui.
+    readonly property bool archriceIdle: GlobalStates.archriceLockIdle
+    function archriceActivity() {
+        GlobalStates.archriceLockIdle = false;
+        archriceIdleTimer.restart();
+    }
+    Timer {
+        id: archriceIdleTimer
+        interval: 3000
+        running: true
+        onTriggered: GlobalStates.archriceLockIdle = true
+    }
+    Component.onDestruction: GlobalStates.archriceLockIdle = false
+
     // Key presses
     property bool ctrlHeld: false
     Keys.onPressed: event => {
+        root.archriceActivity(); // ArchRice
         root.context.resetClearTimer();
         if (event.key === Qt.Key_Control) {
             root.ctrlHeld = true;
@@ -165,7 +183,13 @@ MouseArea {
         }
 
         scale: root.toolbarScale
-        opacity: root.toolbarOpacity
+        opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
+        Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        // ArchRice : glisse vers le bas quand inactif
+        transform: Translate {
+            y: root.archriceIdle ? mainIsland.height + 40 : 0
+            Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
+        }
 
         // Fingerprint
         Loader {
@@ -202,7 +226,7 @@ MouseArea {
             inputMethodHints: Qt.ImhSensitiveData
 
             // Synchronizing (across monitors) and unlocking
-            onTextChanged: root.context.currentText = this.text
+            onTextChanged: { root.context.currentText = this.text; root.archriceActivity(); } // ArchRice : activité
             onAccepted: {
                 root.context.tryUnlock(ctrlHeld);
             }
@@ -297,7 +321,12 @@ MouseArea {
         }
 
         scale: root.toolbarScale
-        opacity: root.toolbarOpacity
+        opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
+        Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        transform: Translate { // ArchRice : glisse vers le bas avec la barre
+            y: root.archriceIdle ? mainIsland.height + 40 : 0
+            Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
+        }
 
 
 

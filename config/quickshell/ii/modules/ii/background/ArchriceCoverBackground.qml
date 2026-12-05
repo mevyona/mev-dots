@@ -10,6 +10,7 @@ import qs.modules.common
 
 Item {
     id: archriceCoverBg
+    clip: true // la dérive ne déborde pas
     // pochette téléchargée par le lecteur (PlayerControl) : même nom de fichier
     readonly property var spotify: MprisController.players.find(p => MprisController.isSpotify(p)) ?? null
     readonly property string artUrl: spotify?.trackArtUrl ?? ""
@@ -54,7 +55,27 @@ Item {
 
     Item {
         id: covers
-        anchors.fill: parent
+        // ArchRice : très légère dérive permanente (agrandi pour que les bords ne se voient pas)
+        anchors.centerIn: parent
+        width: parent.width * 1.12
+        height: parent.height * 1.12
+        property real t: 0
+        NumberAnimation on t {
+            running: archriceCoverBg.visible
+            from: 0; to: 2 * Math.PI
+            duration: 40000
+            loops: Animation.Infinite
+        }
+        transform: [
+            Translate {
+                x: Math.sin(covers.t) * archriceCoverBg.width * 0.025
+                y: Math.sin(covers.t * 2) * archriceCoverBg.height * 0.02
+            },
+            Rotation {
+                origin.x: covers.width / 2; origin.y: covers.height / 2
+                angle: Math.sin(covers.t) * 1.2
+            }
+        ]
         layer.enabled: true
         layer.textureSize: Qt.size(240, 135) // rendu réduit puis agrandi : couleurs fondues
         layer.smooth: true
