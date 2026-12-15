@@ -1,0 +1,12 @@
+/* Généré par matugen à partir du fond d'écran (templates/rofi/colors.rasi) : ne pas modifier ici */
+* {
+    m-surface:              #1b1b1de3;
+    m-surface-high:         #2a2a2bcc;
+    m-outline:              #47464899;
+    m-on-surface:           #e4e2e3;
+    m-on-surface-variant:   #c8c6c7;
+    m-primary:              #c2c6d6;
+    m-selected:             #44474f;
+    m-on-selected:          #e1e2ec;
+    m-error:                #ffb4ab;
+}

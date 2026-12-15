@@ -1,217 +1,124 @@
+/* ArchRice : lanceur (SUPER + Space), dans le style de Quickshell : couleurs Material You tirées du
+   fond d'écran (colors.rasi, généré par matugen), police Google Sans Flex, coins arrondis, flou
+   derrière (règle de calque dans hypr/custom/rules.lua). */
+@import "colors.rasi"
+
 * {
-    font: "JetBrains Mono 12";
-    foreground: #FFFFFF;
-    background: #191A2A99;
-    background-alt: #23243899;
-    
-    /* Couleur principale et ses variations */
-    primary: #E2C0FC;
-    primary-dark: #C99DF2;
-    primary-light: #F0D8FFCC;
-    
-    /* Couleurs d'accent */
-    accent: #A384F3CC;
-    urgent: #FF5E87CC;
-    
-    /* Autres couleurs */
-    border: #E2C0FC44;
-    separator: #E2C0FC33;
-    
-    /* Propriétés globales */
-    border-radius: 14px;
-    element-padding: 12px;
+    font: "Google Sans Flex 12";
+    background-color: transparent;
+    text-color: @m-on-surface;
 }
 
 configuration {
-    drun-display-format: "{name}";
-    drun-match-fields: "name,exec";
     modi: "drun,run,window";
     show-icons: true;
     icon-theme: "Papirus";
+    drun-display-format: "{name}";
+    drun-match-fields: "name,generic,exec,keywords";
     display-drun: "";
     display-run: "";
     display-window: "";
 }
 
 window {
-    background-color: @background;
-    border: 2px;
-    border-radius: @border-radius;
-    border-color: @border;
-    padding: 20px;
-    width: 40%;
+    location: center;
+    anchor: center;
+    y-offset: -8%;
+    width: 560px;
+    padding: 10px;
+    border: 1px;
+    border-color: @m-outline;
+    border-radius: 23px;
+    background-color: @m-surface;
     transparency: "real";
-    fullscreen: false;
     cursor: "default";
-    spacing: 0px;
 }
 
 mainbox {
     border: 0;
-    padding: 0;
-    spacing: 15px;
-    background-color: transparent;
+    spacing: 8px;
+    children: [ inputbar, message, listview ];
+}
+
+/* Champ de recherche en pilule, comme la recherche de Quickshell */
+inputbar {
+    padding: 12px 18px;
+    spacing: 12px;
+    border-radius: 9999px;
+    background-color: @m-surface-high;
+    children: [ textbox-search, entry ];
+}
+textbox-search {
+    expand: false;
+    str: "search";
+    font: "Material Symbols Rounded 18";
+    text-color: @m-on-surface-variant;
+    vertical-align: 0.5;
+}
+entry {
+    placeholder: "Rechercher une application";
+    placeholder-color: @m-on-surface-variant;
+    text-color: @m-on-surface;
+    cursor-color: @m-primary;
+    cursor: text;
+    vertical-align: 0.5;
 }
 
 message {
     border: 0;
-    padding: 10px;
-    border-radius: @border-radius;
-    background-color: @background-alt;
-    text-color: @foreground;
+    padding: 10px 14px;
+    border-radius: 17px;
+    background-color: @m-surface-high;
 }
-
 textbox {
-    text-color: @foreground;
-    background-color: transparent;
     vertical-align: 0.5;
-    horizontal-align: 0.0;
 }
 
 listview {
-    fixed-height: 0;
-    border: 0;
-    spacing: 8px;
-    scrollbar: true;
-    padding: 8px 2px;
-    background-color: transparent;
-    lines: 8;
+    border: 0; /* pas de ligne en pointillés (thème par défaut de rofi) */
+    lines: 7;
     columns: 1;
+    fixed-height: false;
+    dynamic: true;
+    scrollbar: false;
+    spacing: 2px;
+    padding: 2px 0 0 0;
 }
 
 element {
-    border: 0;
-    padding: @element-padding;
-    border-radius: @border-radius;
-    background-color: @background-alt;
-    spacing: 10px;
-}
-
-element.normal.normal {
-    background-color: @background-alt;
-    text-color: @foreground;
-}
-
-element.normal.urgent {
-    background-color: @background-alt;
-    text-color: @urgent;
-}
-
-element.normal.active {
-    background-color: @background-alt;
-    text-color: @primary;
-}
-
-element.selected.normal {
-    background-color: #E2C0FCAA;
-    text-color: #FFFFFF;
-    border: 1px;
-    border-color: #E2C0FC99;
-}
-
-element.selected.urgent {
-    background-color: #FF5E87AA;
-    text-color: #FFFFFF;
-}
-
-element.selected.active {
-    background-color: #A384F3AA;
-    text-color: #FFFFFF;
-}
-
-element.alternate.normal {
-    background-color: @background-alt;
-    text-color: @foreground;
-}
-
-element.alternate.urgent {
-    background-color: @background-alt;
-    text-color: @urgent;
-}
-
-element.alternate.active {
-    background-color: @background-alt;
-    text-color: @primary;
-}
-
-scrollbar {
-    width: 3px;
-    border: 0;
-    handle-width: 3px;
-    handle-color: #E2C0FC99;
-    border-radius: 10px;
-    background-color: #23243855;
-    padding: 0;
-}
-
-sidebar {
-    border: 0;
-    border-color: @separator;
-    border-radius: @border-radius;
-}
-
-button {
-    padding: 8px;
-    border-radius: @border-radius;
-    background-color: #23243899;
-    text-color: @foreground;
+    padding: 9px 14px;
+    spacing: 14px;
+    border-radius: 17px;
     cursor: pointer;
-    horizontal-align: 0.5;
 }
-
-button.selected {
-    background-color: #E2C0FC99;
-    text-color: #FFFFFF;
-}
-
-inputbar {
-    padding: 12px 16px;
-    spacing: 10px;
-    background-color: #23243899;
-    border: 1px;
-    border-color: #E2C0FC55;
-    border-radius: @border-radius;
-    children: [ prompt, entry ];
-}
-
-case-indicator {
-    spacing: 0;
-    text-color: @primary;
-}
-
-entry {
-    spacing: 0;
-    text-color: @foreground;
-    placeholder: "Search...";
-    placeholder-color: #FFFFFF77;
-    vertical-align: 0.5;
-}
-
-prompt {
-    spacing: 0;
-    text-color: @primary;
-    vertical-align: 0.5;
-    margin: 0 5px 0 0;
-}
-
-textbox-prompt-colon {
-    expand: false;
-    str: ":";
-    margin: 0 5px 0 0;
-    text-color: @primary;
-    vertical-align: 0.5;
-}
-
-element-text {
+element normal.normal, element alternate.normal {
     background-color: transparent;
-    text-color: inherit;
-    highlight: none;
-    vertical-align: 0.5;
+    text-color: @m-on-surface;
 }
-
+element normal.active, element alternate.active {
+    background-color: transparent;
+    text-color: @m-primary;
+}
+element normal.urgent, element alternate.urgent {
+    background-color: transparent;
+    text-color: @m-error;
+}
+element selected.normal, element selected.active {
+    background-color: @m-selected;
+    text-color: @m-on-selected;
+}
+element selected.urgent {
+    background-color: @m-selected;
+    text-color: @m-error;
+}
 element-icon {
-    background-color: transparent;
+    size: 30px;
+    cursor: inherit;
+    vertical-align: 0.5;
+}
+element-text {
     text-color: inherit;
-    size: 24px;
-    padding: 0 10px 0 0;
+    highlight: bold;
+    cursor: inherit;
+    vertical-align: 0.5;
 }
