@@ -8,9 +8,19 @@ end
 
 rebind("SUPER + B", hl.dsp.exec_cmd(browser), { description = "App: Browser" })
 rebind("SUPER + C", hl.dsp.exec_cmd("idea"), { description = "App: IntelliJ IDEA" })
-rebind("SUPER + D", hl.dsp.exec_cmd("equibop"), { description = "App: Discord (Equibop)" })
+rebind("SUPER + D", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/discord-phoenix.sh"), { description = "App: Discord Phoenix" })
 rebind("SUPER + S", hl.dsp.exec_cmd("spotify"), { description = "App: Spotify" })
-rebind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
+rebind("SUPER + SHIFT + W", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
+-- SUPER + W : OCR, sélection d'une zone de l'écran → texte copié (celui de Quickshell ; tesseract si Quickshell
+-- ne répond pas). Déplacé depuis SUPER + SHIFT + X.
+local qsCall = "qs -c $qsConfig ipc call"
+hl.unbind("SUPER + SHIFT + X")
+rebind("SUPER + W", hl.dsp.global("quickshell:regionOcr"), { description = "Utilities: Character recognition >> clipboard" })
+hl.bind("SUPER + W", hl.dsp.exec_cmd(qsCall .. " TEST_ALIVE || pidof slurp || { f=$(mktemp --suffix .png) && grim -g \"$(slurp)\" \"$f\""
+    .. " && tesseract \"$f\" stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | paste -sd+) | wl-copy; rm -f \"$f\"; }"))
+-- SUPER + X : pipette de couleur (#RRGGBB copié), déplacée depuis SUPER + SHIFT + C ; remplace l'éditeur de texte
+hl.unbind("SUPER + SHIFT + C")
+rebind("SUPER + X", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Utilities: Pick color #RRGGBB >> clipboard" })
 rebind("SUPER + period", hl.dsp.exec_cmd("rofi -show emoji"), { description = "App: Emoji picker" })
 rebind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"), { description = "App: Launcher" })
 
