@@ -41,6 +41,16 @@ MouseArea { // Notification group area
     }
 
     hoverEnabled: true
+    // ArchRice : toute la notification est cliquable. Dépliée (au survol), sa zone de glissement laisse passer
+    // les clics : ceux hors du contenu (en-tête, icône, marges) arrivent ici et ouvrent aussi l'appli ;
+    // un glissement (plus de 10 px) n'ouvre rien.
+    cursorShape: Qt.PointingHandCursor
+    property point archricePressPos
+    onPressed: mouse => root.archricePressPos = Qt.point(mouse.x, mouse.y)
+    onClicked: mouse => {
+        if (Math.abs(mouse.x - root.archricePressPos.x) > 10 || Math.abs(mouse.y - root.archricePressPos.y) > 10) return;
+        if (root.notificationCount > 0) Notifications.archriceOpen(root.notifications[root.notificationCount - 1]);
+    }
     // ArchRice : se déplie au survol (plus de flèche), se replie peu après la sortie de la souris
     Timer {
         id: archriceCollapse
