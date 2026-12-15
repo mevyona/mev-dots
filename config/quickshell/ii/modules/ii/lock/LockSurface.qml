@@ -64,8 +64,9 @@ MouseArea {
         toolbarOpacity = 1;
     }
 
-    // ArchRice : 3 s sans souris ni clavier → l'heure disparaît et la barre (mot de passe,
-    // arrêt) glisse vers le bas ; tout revient au moindre mouvement ou appui.
+    // ArchRice : 3 s sans souris ni clavier → la barre (mot de passe, arrêt) glisse vers le bas,
+    // et l'heure disparaît si le lecteur Spotify est là (sinon elle reste, au centre : Background.qml) ;
+    // tout revient au moindre mouvement ou appui.
     readonly property bool archriceIdle: GlobalStates.archriceLockIdle
     function archriceActivity() {
         GlobalStates.archriceLockIdle = false;

@@ -1,0 +1,8 @@
+// US international perso : Shift + ' donne " directement (au lieu du ¨ mort).
+// Le tréma reste dispo en AltGr + Shift + ' (puis e → ë, etc.).
+default partial alphanumeric_keys
+xkb_symbols "intl" {
+    include "us(intl)"
+    name[Group1] = "English (US, intl, \" direct)";
+    key <AC11> { [ dead_acute, quotedbl, apostrophe, dead_diaeresis ] };
+};

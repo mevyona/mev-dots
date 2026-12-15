@@ -268,7 +268,9 @@ Variants {
                 }
 
                 FadeLoader {
-                    shown: Config.options.background.widgets.clock.enable && !(GlobalStates.screenLocked && GlobalStates.archriceLockIdle) // ArchRice
+                    // ArchRice : au repos sur l'écran verrouillé, l'heure ne se cache que si le lecteur Spotify
+                    // est affiché ; sans lecteur elle reste visible, au centre (seul le mot de passe se cache)
+                    shown: Config.options.background.widgets.clock.enable && !(GlobalStates.screenLocked && GlobalStates.archriceLockIdle && MprisController.players.some(p => MprisController.isSpotify(p)))
                     sourceComponent: ClockWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height

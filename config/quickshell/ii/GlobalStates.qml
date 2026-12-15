@@ -18,7 +18,7 @@ Singleton {
     property real archriceMediaCenterX: 0
     property bool archriceMediaHovered: false
     property bool archricePopupHovered: false
-    property bool archriceLockIdle: false // ArchRice : verrouillé sans activité depuis 3 s (heure et barre cachées)
+    property bool archriceLockIdle: false // ArchRice : verrouillé sans activité depuis 3 s (barre cachée, heure aussi si Spotify est là)
     property bool archriceNotifSwiping: false // ArchRice : bulle de notification en glissement
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false

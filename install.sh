@@ -380,7 +380,7 @@ install_config() {
     local d f
     # Dossiers gérés en entier (les fichiers en trop sont retirés, comme le faisait end-4)
     for d in quickshell/ii hypr/hyprland hypr/hyprlock fontconfig foot fuzzel kde-material-you-colors \
-             kitty Kvantum matugen mpv wlogout zshrc.d; do
+             kitty Kvantum matugen mpv wlogout xkb zshrc.d; do
         mkdir -p ~/.config/"$d" && rsync -a --delete ./config/"$d"/ ~/.config/"$d"/ || return 1
     done
     for f in chrome-flags.conf code-flags.conf darklyrc dolphinrc kdeglobals konsolerc starship.toml \

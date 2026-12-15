@@ -32,8 +32,10 @@ end
 
 hl.config({
     input = {
-        kb_layout = "us",
-        kb_variant = "intl", -- US international : ' + e = é, ` + a = à, etc.
+        -- US international perso (~/.config/xkb/symbols/usperso) : ' + e = é, ` + a = à, etc.,
+        -- mais Shift + ' donne " directement ; le tréma ¨ est en AltGr + Shift + '
+        kb_layout = "usperso",
+        kb_variant = "intl",
         numlock_by_default = true,
         repeat_delay = 250,
         repeat_rate = 35,
