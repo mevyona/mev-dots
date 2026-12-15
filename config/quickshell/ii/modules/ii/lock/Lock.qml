@@ -37,6 +37,15 @@ LockScreen {
         context: root.context
     }
 
+    // ArchRice : le curseur ne se cache qu'en veille, sur l'écran verrouillé (LockSurface). Hors verrouillage,
+    // on le remet visible au démarrage de Quickshell et à chaque déverrouillage : si Quickshell a planté ou
+    // été rechargé pendant la veille, le réglage restait actif et cachait le curseur partout.
+    function archriceCursorAlwaysVisible() {
+        if (!GlobalStates.screenLocked)
+            Hyprland.dispatch(`function() hl.config({cursor = {inactive_timeout = 0}}) end`);
+    }
+    Component.onCompleted: archriceCursorAlwaysVisible()
+
     // Single batch for lock and unlock so we don't race multiple hyprctl calls
     Connections {
         target: GlobalStates
@@ -59,6 +68,7 @@ LockScreen {
                 Quickshell.execDetached(["bash", "-c", batch])
             } else {
                 restoreTimer.start()
+                root.archriceCursorAlwaysVisible() // ArchRice
             }
         }
     }
