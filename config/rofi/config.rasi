@@ -1,4 +1,4 @@
-/* mev-dots : lanceur (SUPER + Space), dans le style de Quickshell : couleurs Material You tirées du
+/* ArchRice : lanceur (SUPER + Space), dans le style de Quickshell : couleurs Material You tirées du
    fond d'écran (colors.rasi, généré par matugen), police Google Sans Flex, coins arrondis, flou
    derrière (règle de calque dans hypr/custom/rules.lua). */
 @import "colors.rasi"
@@ -56,7 +56,7 @@ textbox-search {
     vertical-align: 0.5;
 }
 entry {
-    placeholder: "Rechercher une application";
+    placeholder: "Search apps";
     placeholder-color: @m-on-surface-variant;
     text-color: @m-on-surface;
     cursor-color: @m-primary;
