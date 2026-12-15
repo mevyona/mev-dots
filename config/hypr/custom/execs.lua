@@ -9,4 +9,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/phone.py codes") -- codes de vérification du téléphone
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/audio-devices.py") -- volume mémorisé par sortie audio
     hl.exec_cmd("python3 -I $HOME/.config/hypr/scripts/earbuds.py autofix") -- écouteurs : qualité musique après connexion
+    -- Services de fichiers de Nautilus (liste des disques, métadonnées) démarrés dès la session : au premier
+    -- lancement, Nautilus les attendait (jusqu'à 20 s pour la liste des disques)
+    hl.exec_cmd("systemctl --user start gvfs-udisks2-volume-monitor gvfs-metadata")
 end)
