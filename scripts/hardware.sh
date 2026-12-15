@@ -1,4 +1,4 @@
-# ArchRice : détection du matériel, partagée par install.sh et scripts/system-setup.sh (à sourcer).
+# mev-dots : détection du matériel, partagée par install.sh et scripts/system-setup.sh (à sourcer).
 # Lit le bus PCI directement : marche même avant l'installation des pilotes.
 #   gpu_intel / gpu_amd / gpu_nvidia : 1 si une carte graphique de ce fabricant est présente
 #   gpu_hybrid : 1 si NVIDIA + carte intégrée (portable hybride)

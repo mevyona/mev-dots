@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ArchRice : volumes mémorisés par sortie audio (haut-parleurs, écouteurs Bluetooth, enceinte…).
+# mev-dots : volumes mémorisés par sortie audio (haut-parleurs, écouteurs Bluetooth, enceinte…).
 # Les volumes « Média » et « Notifications » (canaux archrice.media et archrice.notifications,
 # voir config/wireplumber/…/archrice-audio-roles.conf) sont enregistrés pour la sortie active ;
 # quand la sortie change (écouteurs connectés ou déconnectés), les volumes enregistrés pour la

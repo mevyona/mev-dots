@@ -1,4 +1,4 @@
-# ArchRice : gestion d'énergie automatique de la carte NVIDIA (wiki Arch, PRIME > Runtime D3)
+# mev-dots : gestion d'énergie automatique de la carte NVIDIA (wiki Arch, PRIME > Runtime D3)
 ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="auto"
 ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", TEST=="power/control", ATTR{power/control}="auto"
 ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="on"

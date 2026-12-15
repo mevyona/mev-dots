@@ -21,13 +21,13 @@ Item {
     property bool animeEnabled: Config.options.policies.weeb !== 0
     property bool animeCloset: Config.options.policies.weeb === 2
     property var tabButtonList: [
-        {"icon": "smartphone", "name": Translation.tr("Phone")}, // ArchRice
-        ...(root.archriceBudsConnected ? [{"icon": "earbuds", "name": Translation.tr("Earbuds")}] : []), // ArchRice
+        {"icon": "smartphone", "name": Translation.tr("Phone")}, // mev-dots
+        ...(root.archriceBudsConnected ? [{"icon": "earbuds", "name": Translation.tr("Earbuds")}] : []), // mev-dots
         ...(root.aiChatEnabled ? [{"icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
         ...(root.translatorEnabled ? [{"icon": "translate", "name": Translation.tr("Translator")}] : []),
         ...((root.animeEnabled && !root.animeCloset) ? [{"icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
     ]
-    readonly property bool archriceBudsConnected: BluetoothStatus.connectedDevices.some(d => d.paired && (d.name ?? "").startsWith("QCY")) // ArchRice
+    readonly property bool archriceBudsConnected: BluetoothStatus.connectedDevices.some(d => d.paired && (d.name ?? "").startsWith("QCY")) // mev-dots
     property int tabCount: swipeView.count
 
     function focusActiveItem() {
@@ -55,7 +55,7 @@ Item {
         spacing: sidebarPadding
 
         Toolbar {
-            visible: tabButtonList.length > 1 // ArchRice : masquée s'il n'y a qu'un onglet
+            visible: tabButtonList.length > 1 // mev-dots : masquée s'il n'y a qu'un onglet
             Layout.alignment: Qt.AlignHCenter
             enableShadow: false
             ToolbarTabBar {
@@ -72,7 +72,7 @@ Item {
             implicitWidth: swipeView.implicitWidth
             implicitHeight: swipeView.implicitHeight
             radius: Appearance.rounding.normal
-            color: "transparent" // ArchRice : pas de box dans une box
+            color: "transparent" // mev-dots : pas de box dans une box
 
             SwipeView { // Content pages
                 id: swipeView
@@ -91,8 +91,8 @@ Item {
                 }
 
                 contentChildren: [
-                    phoneTabComponent.createObject(), // ArchRice
-                    ...(root.archriceBudsConnected ? [earbudsTabComponent.createObject()] : []), // ArchRice
+                    phoneTabComponent.createObject(), // mev-dots
+                    ...(root.archriceBudsConnected ? [earbudsTabComponent.createObject()] : []), // mev-dots
                     ...(root.aiChatEnabled ? [aiChat.createObject()] : []),
                     ...(root.translatorEnabled ? [translator.createObject()] : []),
                     ...((root.tabButtonList.length === 0 || (!root.aiChatEnabled && !root.translatorEnabled && root.animeCloset)) ? [placeholder.createObject()] : []),
@@ -101,7 +101,7 @@ Item {
             }
         }
 
-        // >>> ArchRice : onglet Phone
+        // >>> mev-dots : onglet Phone
         Component {
             id: phoneTabComponent
             Item {
@@ -1464,9 +1464,9 @@ Item {
                 }
             }
         }
-        // <<< ArchRice : onglet Phone
+        // <<< mev-dots : onglet Phone
 
-        // >>> ArchRice : onglet Écouteurs
+        // >>> mev-dots : onglet Écouteurs
         Component {
             id: earbudsTabComponent
             Item {
@@ -1962,7 +1962,7 @@ Item {
                 }
             }
         }
-        // <<< ArchRice : onglet Écouteurs
+        // <<< mev-dots : onglet Écouteurs
 
         Component {
             id: aiChat

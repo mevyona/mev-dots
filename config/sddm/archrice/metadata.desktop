@@ -1,9 +1,9 @@
 [SddmGreeterTheme]
-Name=ArchRice
+Name=mev-dots
 Description=Écran de connexion identique à l'écran de verrouillage Quickshell (end-4)
 Type=sddm-theme
 Version=2.0
-Website=https://github.com/mevyona/ArchRice
+Website=https://github.com/mevyona/mev-dots
 MainScript=Main.qml
 ConfigFile=theme.conf
 QtVersion=6

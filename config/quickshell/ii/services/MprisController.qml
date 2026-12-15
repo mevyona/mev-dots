@@ -9,8 +9,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import Quickshell.Wayland // ArchRice
-import qs // ArchRice
+import Quickshell.Wayland // mev-dots
+import qs // mev-dots
 import qs.modules.common
 
 /**
@@ -20,12 +20,12 @@ Singleton {
 	id: root;
 	property list<MprisPlayer> players: Mpris.players.values.filter(player => isRealPlayer(player));
 	property MprisPlayer trackedPlayer: null;
-	// ArchRice : Spotify s'il joue, sinon un lecteur qui joue, sinon Spotify même en pause,
+	// mev-dots : Spotify s'il joue, sinon un lecteur qui joue, sinon Spotify même en pause,
 	// sinon le dernier lecteur actif
 	function isSpotify(player) {
 		return `${player?.identity ?? ""} ${player?.dbusName ?? ""}`.toLowerCase().includes("spotify");
 	}
-	property MprisPlayer activePlayer: root.players.find(p => p.isPlaying && root.isSpotify(p)) ?? root.players.find(p => p.isPlaying) ?? root.players.find(p => root.isSpotify(p)) ?? trackedPlayer ?? Mpris.players.values[0] ?? null; // ArchRice
+	property MprisPlayer activePlayer: root.players.find(p => p.isPlaying && root.isSpotify(p)) ?? root.players.find(p => p.isPlaying) ?? root.players.find(p => root.isSpotify(p)) ?? trackedPlayer ?? Mpris.players.values[0] ?? null; // mev-dots
 	signal trackChanged(reverse: bool);
 
 	property bool __reverse: false;
@@ -188,7 +188,7 @@ Singleton {
 		function next(): void { root.next(); }
 	}
 
-    // ArchRice : met au premier plan l'appli qui joue (Spotify, navigateur…) et ferme le panneau
+    // mev-dots : met au premier plan l'appli qui joue (Spotify, navigateur…) et ferme le panneau
     function archriceFocusPlayer(player) {
         const p = player ?? root.activePlayer;
         if (!p) return;

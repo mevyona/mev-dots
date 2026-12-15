@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ArchRice : contrôle des écouteurs QCY (testé : MeloBuds Pro, firmware 2.0.6) depuis le PC,
+# mev-dots : contrôle des écouteurs QCY (testé : MeloBuds Pro, firmware 2.0.6) depuis le PC,
 # comme l'appli Android : réduction de bruit, transparence, mode jeu, batterie par côté.
 # Protocole BLE documenté par MelobudsNext (github.com/Leandro-74/MelobudsNext, MIT) et
 # QCYKit (github.com/LucasStop/QCYKit, MIT : trames mesurées sur l'appli officielle) :

@@ -1,4 +1,4 @@
-# ArchRice : KDE Connect toujours actif (lancé avec la session, relancé s'il plante)
+# mev-dots : KDE Connect toujours actif (lancé avec la session, relancé s'il plante)
 [Unit]
 Description=KDE Connect (téléphone)
 PartOf=graphical-session.target

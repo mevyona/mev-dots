@@ -1,4 +1,4 @@
-# ArchRice : fastfetch avec une image au hasard de ~/Pictures/fastfetch (PNG détourés).
+# mev-dots : fastfetch avec une image au hasard de ~/Pictures/fastfetch (PNG détourés).
 # Hauteur fixe, largeur calculée pour garder les proportions, selon la vraie forme d'une case du terminal.
 # Dossier vide ou absent : fastfetch normal (logo Arch).
 function ff --wraps fastfetch --description 'fastfetch avec une anime girl au hasard'

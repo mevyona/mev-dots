@@ -14,18 +14,18 @@ Singleton {
     property bool sidebarLeftOpen: false
     property bool sidebarRightOpen: false
     property bool mediaControlsOpen: false
-    // ArchRice : lecteur de la barre (position du centre, survol de la pastille et du panneau)
+    // mev-dots : lecteur de la barre (position du centre, survol de la pastille et du panneau)
     property real archriceMediaCenterX: 0
     property bool archriceMediaHovered: false
     property bool archricePopupHovered: false
-    property bool archriceLockIdle: false // ArchRice : verrouillé sans activité depuis 3 s (barre cachée, heure aussi si Spotify est là)
-    property bool archriceNotifSwiping: false // ArchRice : bulle de notification en glissement
+    property bool archriceLockIdle: false // mev-dots : verrouillé sans activité depuis 3 s (barre cachée, heure aussi si Spotify est là)
+    property bool archriceNotifSwiping: false // mev-dots : bulle de notification en glissement
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
     property bool overlayOpen: false
     property bool overviewOpen: false
-    property int altTabWorkspace: 0 // ArchRice : espace sélectionné par ALT + Tab
+    property int altTabWorkspace: 0 // mev-dots : espace sélectionné par ALT + Tab
     onOverviewOpenChanged: if (!overviewOpen) altTabWorkspace = 0
     property bool regionSelectorOpen: false
     property bool searchOpen: false

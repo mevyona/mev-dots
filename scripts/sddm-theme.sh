@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : thème SDDM « archrice », copie de l'écran de verrouillage Quickshell (end-4)
+# mev-dots : thème SDDM « archrice », copie de l'écran de verrouillage Quickshell (end-4)
 # Usage : sudo ./scripts/sddm-theme.sh [utilisateur] [home]
 #   (sans argument : utilisateur = $SUDO_USER)
 # Copie le thème, la police Google Sans Flex, le fond d'écran et la palette Quickshell de

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : prépare des images pour « ff » (fastfetch, image au hasard de ~/Pictures/fastfetch).
+# mev-dots : prépare des images pour « ff » (fastfetch, image au hasard de ~/Pictures/fastfetch).
 # Usage : scripts/fastfetch-image.sh IMAGE.png…
 # Pour chaque PNG détouré : enlève les marges transparentes, retire le liseré clair laissé par
 # un détourage sur fond blanc, réduit à 900 px de haut, puis le range dans ~/Pictures/fastfetch.

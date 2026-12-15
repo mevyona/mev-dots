@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.UPower
-import Quickshell.Widgets // ArchRice
-import Quickshell.Io // ArchRice : cava
+import Quickshell.Widgets // mev-dots
+import Quickshell.Io // mev-dots : cava
 import qs
 import qs.services
 import qs.modules.common
@@ -61,7 +61,7 @@ Item { // Bar content region
         implicitWidth: leftSectionRowLayout.implicitWidth
         implicitHeight: Appearance.sizes.baseBarHeight
 
-        // ArchRice : pas de luminosité à la molette
+        // mev-dots : pas de luminosité à la molette
         onMovedAway: GlobalStates.osdBrightnessOpen = false
         onPressed: event => {
             if (event.button === Qt.LeftButton)
@@ -70,7 +70,7 @@ Item { // Bar content region
 
         // Visual content
         ScrollHint {
-            reveal: false // ArchRice
+            reveal: false // mev-dots
             icon: Hyprsunset.gamma === 100 ? "light_mode" : "wb_twilight"
             tooltipText: Translation.tr("Scroll to change brightness")
             side: "left"
@@ -111,7 +111,7 @@ Item { // Bar content region
 
         BarGroup {
             id: leftCenterGroup
-            visible: false // ArchRice : RAM/CPU retirés
+            visible: false // mev-dots : RAM/CPU retirés
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: root.centerSideModuleWidth
 
@@ -120,7 +120,7 @@ Item { // Bar content region
                 Layout.fillWidth: root.useShortenedForm === 2
             }
 
-            // ArchRice : le lecteur est affiché à droite des espaces de travail
+            // mev-dots : le lecteur est affiché à droite des espaces de travail
         }
 
         VerticalBarSeparator {
@@ -149,7 +149,7 @@ Item { // Bar content region
             }
         }
 
-        // ArchRice : lecteur multimédia à droite des espaces de travail, masqué si rien ne joue.
+        // mev-dots : lecteur multimédia à droite des espaces de travail, masqué si rien ne joue.
         // Apparition/disparition façon Dynamic Island (la pastille s'élargit avec un rebond),
         // survol = panneau du lecteur, position transmise au panneau (GlobalStates).
         BarGroup {
@@ -232,7 +232,7 @@ Item { // Bar content region
         MouseArea {
             id: rightCenterGroup
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: rightCenterGroupContent.implicitWidth + 12 // ArchRice : largeur du contenu
+            implicitWidth: rightCenterGroupContent.implicitWidth + 12 // mev-dots : largeur du contenu
             implicitHeight: rightCenterGroupContent.implicitHeight
 
             onPressed: {
@@ -260,7 +260,7 @@ Item { // Bar content region
                 }
             }
         }
-        // ArchRice : météo à la fin du bloc central
+        // mev-dots : météo à la fin du bloc central
         Loader {
             anchors.verticalCenter: parent.verticalCenter
             active: Config.options.bar.weather.enable
@@ -282,7 +282,7 @@ Item { // Bar content region
         implicitWidth: rightSectionRowLayout.implicitWidth
         implicitHeight: Appearance.sizes.baseBarHeight
 
-        // ArchRice : pas de volume à la molette
+        // mev-dots : pas de volume à la molette
         onMovedAway: GlobalStates.osdVolumeOpen = false;
         onPressed: event => {
             if (event.button === Qt.LeftButton) {
@@ -292,7 +292,7 @@ Item { // Bar content region
 
         // Visual content
         ScrollHint {
-            reveal: false // ArchRice
+            reveal: false // mev-dots
             icon: "volume_up"
             tooltipText: Translation.tr("Scroll to change volume")
             side: "right"
@@ -348,7 +348,7 @@ Item { // Bar content region
                             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                         }
                         MaterialSymbol {
-                            text: Audio.volumeIcon(true) // ArchRice
+                            text: Audio.volumeIcon(true) // mev-dots
                             iconSize: Appearance.font.pixelSize.larger
                             color: rightSidebarButton.colText
                         }
@@ -414,8 +414,8 @@ Item { // Bar content region
             // Weather
             Loader {
                 Layout.leftMargin: 4
-                active: false // ArchRice : météo dans le bloc central
-                // ArchRice : cachée quand elle chevaucherait le groupe horloge
+                active: false // mev-dots : météo dans le bloc central
+                // mev-dots : cachée quand elle chevaucherait le groupe horloge
                 visible: (item?.implicitWidth ?? 0) + 4 + rightSectionRowLayout.spacing + rightSidebarButton.implicitWidth + Appearance.rounding.screenRounding <= barRightSideMouseArea.width
 
                 sourceComponent: BarGroup {

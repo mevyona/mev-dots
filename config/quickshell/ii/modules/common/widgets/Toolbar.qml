@@ -11,7 +11,7 @@ Item {
     id: root
 
     property bool enableShadow: true
-    property bool archriceGlass: false // ArchRice : effet verre (fond translucide + liseré clair)
+    property bool archriceGlass: false // mev-dots : effet verre (fond translucide + liseré clair)
     property real padding: 8
     property alias colBackground: background.color
     property alias spacing: toolbarLayout.spacing

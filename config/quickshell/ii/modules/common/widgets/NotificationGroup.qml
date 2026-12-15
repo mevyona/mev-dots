@@ -1,4 +1,4 @@
-import qs // ArchRice
+import qs // mev-dots
 import qs.services
 import qs.modules.common
 import qs.modules.common.functions
@@ -41,7 +41,7 @@ MouseArea { // Notification group area
     }
 
     hoverEnabled: true
-    // ArchRice : toute la notification est cliquable. Dépliée (au survol), sa zone de glissement laisse passer
+    // mev-dots : toute la notification est cliquable. Dépliée (au survol), sa zone de glissement laisse passer
     // les clics : ceux hors du contenu (en-tête, icône, marges) arrivent ici et ouvrent aussi l'appli ;
     // un glissement (plus de 10 px) n'ouvre rien.
     cursorShape: Qt.PointingHandCursor
@@ -51,7 +51,7 @@ MouseArea { // Notification group area
         if (Math.abs(mouse.x - root.archricePressPos.x) > 10 || Math.abs(mouse.y - root.archricePressPos.y) > 10) return;
         if (root.notificationCount > 0) Notifications.archriceOpen(root.notifications[root.notificationCount - 1]);
     }
-    // ArchRice : se déplie au survol (plus de flèche), se replie peu après la sortie de la souris
+    // mev-dots : se déplie au survol (plus de flèche), se replie peu après la sortie de la souris
     Timer {
         id: archriceCollapse
         interval: 350
@@ -66,7 +66,7 @@ MouseArea { // Notification group area
         if (root.containsMouse) root.notifications.forEach(notif => {
             Notifications.cancelTimeout(notif.notificationId);
         });
-        else root.notifications.forEach(notif => { // ArchRice : encore 3 s après le survol
+        else root.notifications.forEach(notif => { // mev-dots : encore 3 s après le survol
             if (notif.timer) { notif.timer.interval = 3000; notif.timer.restart(); }
             else Notifications.timeoutNotification(notif.notificationId);
         });
@@ -94,7 +94,7 @@ MouseArea { // Notification group area
         }
     }
 
-    // ArchRice : disparition vers le haut
+    // mev-dots : disparition vers le haut
     property real archriceUpForced: 0
     property bool archriceLeaving: false
     property real archriceWheelAcc: 0
@@ -102,7 +102,7 @@ MouseArea { // Notification group area
     readonly property real archriceUpY: archriceLeaving ? archriceUpForced
         : (root.popup && dragManager.dragging && Math.abs(dragManager.dragDiffY) > Math.abs(dragManager.dragDiffX))
             ? Math.min(0, dragManager.dragDiffY) : Math.min(0, archriceWheelAcc)
-    // ArchRice : fermer une notification en haut de l'écran la cache seulement (elle reste dans
+    // mev-dots : fermer une notification en haut de l'écran la cache seulement (elle reste dans
     // l'historique de la barre latérale) ; dans la barre latérale, ça la supprime
     function archriceDismiss(id) {
         if (root.popup) Notifications.timeoutNotification(id);
@@ -168,9 +168,9 @@ MouseArea { // Notification group area
         anchors.fill: parent
         interactive: !expanded
         automaticallyReset: false
-        preventStealing: root.popup // ArchRice : la liste ne vole plus le glissement vertical
+        preventStealing: root.popup // mev-dots : la liste ne vole plus le glissement vertical
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        cursorShape: Qt.PointingHandCursor // ArchRice : un clic ouvre l'appli
+        cursorShape: Qt.PointingHandCursor // mev-dots : un clic ouvre l'appli
 
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) 
@@ -180,7 +180,7 @@ MouseArea { // Notification group area
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) 
                 root.destroyWithAnimation();
-            else if (mouse.button === Qt.LeftButton) // ArchRice : ouvre l'appli (notification la plus récente)
+            else if (mouse.button === Qt.LeftButton) // mev-dots : ouvre l'appli (notification la plus récente)
                 Notifications.archriceOpen(root.notifications[root.notificationCount - 1]);
         }
 
@@ -197,7 +197,7 @@ MouseArea { // Notification group area
         onDragReleased: (diffX, diffY) => {
             if (Math.abs(diffX) > root.dragConfirmThreshold)
                 root.destroyWithAnimation(diffX < 0);
-            else if (root.popup && diffY < -40 && Math.abs(diffY) > Math.abs(diffX)) // ArchRice
+            else if (root.popup && diffY < -40 && Math.abs(diffY) > Math.abs(diffX)) // mev-dots
                 root.archriceSwipeUp();
             else 
                 dragManager.resetDrag();
@@ -212,11 +212,11 @@ MouseArea { // Notification group area
         id: background
         anchors.left: parent.left
         width: parent.width
-        // ArchRice : bulle opaque et plus claire, pour bien la voir sur n'importe quel fond
+        // mev-dots : bulle opaque et plus claire, pour bien la voir sur n'importe quel fond
         color: popup ? Appearance.m3colors.m3surfaceContainerHighest : Appearance.colors.colLayer2
         radius: Appearance.rounding.normal
         anchors.leftMargin: root.xOffset
-        // ArchRice : suit le doigt vers le haut et s'efface
+        // mev-dots : suit le doigt vers le haut et s'efface
         transform: Translate {
             y: root.archriceUpY
             Behavior on y { enabled: !dragManager.dragging && !root.archriceLeaving && !archriceWheelReset.running; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -278,7 +278,7 @@ MouseArea { // Notification group area
                     property bool showAppName: root.multipleNotifications
                     implicitHeight: topTextRow.implicitHeight
 
-                    // ArchRice : notification seule, sans autre bouton → croix à droite de l'heure
+                    // mev-dots : notification seule, sans autre bouton → croix à droite de l'heure
                     // (hors de la mise en page : ne change pas la hauteur de la ligne)
                     NotificationActionButton {
                         id: archriceHeaderClose
@@ -331,7 +331,7 @@ MouseArea { // Notification group area
                         StyledText {
                             id: timeText
                             // Layout.fillWidth: true
-                            Layout.rightMargin: archriceHeaderClose.shown ? archriceHeaderClose.width + 4 : 10 // ArchRice
+                            Layout.rightMargin: archriceHeaderClose.shown ? archriceHeaderClose.width + 4 : 10 // mev-dots
                             Behavior on Layout.rightMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                             horizontalAlignment: Text.AlignLeft
                             text: NotificationUtils.getFriendlyNotifTimeString(notificationGroup?.time)
@@ -359,7 +359,7 @@ MouseArea { // Notification group area
                         required property int index
                         required property var modelData
                         notificationObject: modelData
-                        popup: root.popup // ArchRice
+                        popup: root.popup // mev-dots
                         expanded: root.expanded
                         onlyNotification: (root.notificationCount === 1)
                         opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1

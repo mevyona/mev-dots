@@ -1,4 +1,4 @@
-import qs // ArchRice
+import qs // mev-dots
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
@@ -14,7 +14,7 @@ LazyLoader {
     default property Item contentItem
     property real popupBackgroundMargin: 0
 
-    // ArchRice : pas d'infobulle pendant le glissement d'une notification (et 1 s après)
+    // mev-dots : pas d'infobulle pendant le glissement d'une notification (et 1 s après)
     active: hoverTarget && hoverTarget.containsMouse && !GlobalStates.archriceNotifSwiping
 
     component: PanelWindow {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : limite de charge de la batterie (préserve la batterie quand le PC reste branché)
+# mev-dots : limite de charge de la batterie (préserve la batterie quand le PC reste branché)
 # Usage : sudo ./scripts/battery-limit.sh        → limite à 80 %, gardée après redémarrage
 #         sudo ./scripts/battery-limit.sh off    → charge complète (100 %), limite retirée
 set -euo pipefail

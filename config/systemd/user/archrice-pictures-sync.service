@@ -1,5 +1,5 @@
 [Unit]
-Description=ArchRice : synchro ~/Pictures <-> Drive Images (rclone bisync)
+Description=mev-dots : synchro ~/Pictures <-> Drive Images (rclone bisync)
 After=network-online.target
 
 [Service]

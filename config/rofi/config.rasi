@@ -1,4 +1,4 @@
-/* ArchRice : lanceur (SUPER + Space), dans le style de Quickshell : couleurs Material You tirées du
+/* mev-dots : lanceur (SUPER + Space), dans le style de Quickshell : couleurs Material You tirées du
    fond d'écran (colors.rasi, généré par matugen), police Google Sans Flex, coins arrondis, flou
    derrière (règle de calque dans hypr/custom/rules.lua). */
 @import "colors.rasi"

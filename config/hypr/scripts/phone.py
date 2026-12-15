@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ArchRice : pont entre KDE Connect et l'onglet Téléphone de la barre de gauche (Quickshell).
+# mev-dots : pont entre KDE Connect et l'onglet Téléphone de la barre de gauche (Quickshell).
 # Tout reste local : KDE Connect parle au téléphone sur le réseau local, ce script l'interroge
 # par D-Bus (busctl), sans dépendance Python.
 #

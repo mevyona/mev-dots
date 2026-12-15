@@ -399,7 +399,7 @@ Singleton {
         property real hyprlandGapsOut: 5
         property real mediaControlsWidth: 440
         property real mediaControlsHeight: 160
-        property real notificationPopupWidth: 440 // ArchRice
+        property real notificationPopupWidth: 440 // mev-dots
         property real osdWidth: 180
         property real searchWidthCollapsed: 210
         property real searchWidth: 360

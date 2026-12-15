@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import QtQuick
 import Quickshell
-import Quickshell.Io // ArchRice
+import Quickshell.Io // mev-dots
 import Quickshell.Services.Pipewire
 
 /**
@@ -13,20 +13,20 @@ Singleton {
     id: root
 
     // Misc props
-    property bool ready: sink?.ready ?? false // ArchRice
-    // ArchRice : canaux « Média » et « Notifications » (WirePlumber), s'ils existent
+    property bool ready: sink?.ready ?? false // mev-dots
+    // mev-dots : canaux « Média » et « Notifications » (WirePlumber), s'ils existent
     readonly property PwNode mediaSink: Pipewire.nodes.values.find(n => n.name === "archrice.media") ?? null
     readonly property PwNode notificationSink: Pipewire.nodes.values.find(n => n.name === "archrice.notifications") ?? null
-    property PwNode sink: mediaSink ?? Pipewire.defaultAudioSink // ArchRice
+    property PwNode sink: mediaSink ?? Pipewire.defaultAudioSink // mev-dots
     property PwNode source: Pipewire.defaultAudioSource
-    property string outputKind: "speakers" // ArchRice
-    FileView { // ArchRice
+    property string outputKind: "speakers" // mev-dots
+    FileView { // mev-dots
         path: Quickshell.env("HOME") + "/.local/state/archrice/audio-output.json"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: { try { root.outputKind = JSON.parse(text()).kind ?? "speakers"; } catch (e) {} }
     }
-    function volumeIcon(muted) { // ArchRice
+    function volumeIcon(muted) { // mev-dots
         if (outputKind === "headphones") return muted ? "headset_off" : "headphones";
         if (outputKind === "bluetooth") return muted ? "volume_off" : "speaker";
         return muted ? "volume_off" : "volume_up";
@@ -34,7 +34,7 @@ Singleton {
     readonly property real hardMaxValue: 2.00 // People keep joking about setting volume to 5172% so...
     property string audioTheme: Config.options.sounds.theme
     property real value: sink?.audio.volume ?? 0
-    // ArchRice : changement de sortie récent (écouteurs connectés…) : volume remis par audio-devices.py
+    // mev-dots : changement de sortie récent (écouteurs connectés…) : volume remis par audio-devices.py
     property real archriceOutputChangedAt: 0
     Connections {
         target: Pipewire
@@ -54,15 +54,15 @@ Singleton {
     }
     function appNodes(isSink) {
         return Pipewire.nodes.values.filter((node) => { // Should be list<PwNode> but it breaks ScriptModel
-            return root.correctType(node, isSink) && node.isStream && !(node.name ?? "").startsWith("archrice.") // ArchRice
+            return root.correctType(node, isSink) && node.isStream && !(node.name ?? "").startsWith("archrice.") // mev-dots
         })
     }
     function devices(isSink) {
         return Pipewire.nodes.values.filter(node => {
-            return root.correctType(node, isSink) && !node.isStream && !(node.name ?? "").startsWith("archrice.") // ArchRice
+            return root.correctType(node, isSink) && !node.isStream && !(node.name ?? "").startsWith("archrice.") // mev-dots
         })
     }
-    readonly property list<var> outputAppNodes: (root.notificationSink ? [root.notificationSink] : []).concat(root.appNodes(true)) // ArchRice
+    readonly property list<var> outputAppNodes: (root.notificationSink ? [root.notificationSink] : []).concat(root.appNodes(true)) // mev-dots
     readonly property list<var> inputAppNodes: root.appNodes(false)
     readonly property list<var> outputDevices: root.devices(true)
     readonly property list<var> inputDevices: root.devices(false)
@@ -101,22 +101,22 @@ Singleton {
 
     // Internals
     PwObjectTracker {
-        objects: [sink, source, notificationSink, Pipewire.defaultAudioSink] // ArchRice
+        objects: [sink, source, notificationSink, Pipewire.defaultAudioSink] // mev-dots
     }
 
-    Connections { // ArchRice : nouvelle sortie → son volume n'est pas une « hausse » à bloquer
+    Connections { // mev-dots : nouvelle sortie → son volume n'est pas une « hausse » à bloquer
         target: archriceProtection
         function onTargetChanged() { archriceProtection.lastReady = false; }
     }
 
     Connections { // Protection against sudden volume changes
         target: sink?.audio ?? null
-        id: archriceProtection // ArchRice
+        id: archriceProtection // mev-dots
         property bool lastReady: false
         property real lastVolume: 0
         function onVolumeChanged() {
             if (!Config.options.audio.protection.enable) return;
-            if (Date.now() - root.archriceOutputChangedAt < 4000) { lastVolume = sink.audio.volume; lastReady = true; return; } // ArchRice
+            if (Date.now() - root.archriceOutputChangedAt < 4000) { lastVolume = sink.audio.volume; lastReady = true; return; } // mev-dots
             const newVolume = sink.audio.volume;
             // when resuming from suspend, we should not write volume to avoid pipewire volume reset issues
             if (isNaN(newVolume) || newVolume === undefined || newVolume === null) {

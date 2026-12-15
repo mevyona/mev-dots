@@ -1,4 +1,4 @@
-# ArchRice : logo Arch centré et barre blanche qui suit l'avancement du démarrage.
+# mev-dots : logo Arch centré et barre blanche qui suit l'avancement du démarrage.
 # Plymouth estime l'avancement à partir de la durée du démarrage précédent
 # (/var/lib/plymouth/boot-duration). Logo 160 px centré, barre 200×4 à 56 px sous le logo.
 

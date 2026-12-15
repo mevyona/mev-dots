@@ -1,4 +1,4 @@
-// ArchRice : caractères du mot de passe dessinés en formes Material, comme sur l'écran de
+// mev-dots : caractères du mot de passe dessinés en formes Material, comme sur l'écran de
 // verrouillage Quickshell (modules/ii/lock/PasswordChars.qml d'end-4).
 // Utilise la bibliothèque de formes d'end-4 (licence Apache 2.0), copiée dans shapes/ par
 // scripts/sddm-theme.sh. Chargé par un Loader : si elle manque, Main.qml garde des points.

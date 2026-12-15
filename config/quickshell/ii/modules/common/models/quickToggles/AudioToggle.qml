@@ -9,7 +9,7 @@ QuickToggleModel {
     statusText: toggled ? Translation.tr("Unmuted") : Translation.tr("Muted")
     tooltipText: Translation.tr("Audio output | Right-click for volume mixer & device selector")
     toggled: !Audio.sink?.audio?.muted
-    icon: Audio.volumeIcon(Audio.sink?.audio?.muted ?? false) // ArchRice
+    icon: Audio.volumeIcon(Audio.sink?.audio?.muted ?? false) // mev-dots
     mainAction: () => {
         Audio.toggleMute()
     }

@@ -1,4 +1,4 @@
-// ArchRice : fond de l'écran de verrouillage = pochette Spotify floutée (comme sur Mac).
+// mev-dots : fond de l'écran de verrouillage = pochette Spotify floutée (comme sur Mac).
 // Placé dans le fond (Background.qml), sous l'horloge et les widgets, pour ne pas les cacher.
 // comme sur Mac, quand Spotify est là, le fond est sa pochette floutée ; au changement de
 // morceau, la nouvelle arrive en fondu enchaîné avec un léger zoom. Pochette téléchargée par le lecteur.
@@ -55,7 +55,7 @@ Item {
 
     Item {
         id: covers
-        // ArchRice : très léger zoom / dézoom lent, en boucle
+        // mev-dots : très léger zoom / dézoom lent, en boucle
         anchors.fill: parent
         scale: 1.03
         SequentialAnimation on scale {

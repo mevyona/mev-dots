@@ -5,6 +5,6 @@ import qs.modules.ii.onScreenDisplay
 OsdValueIndicator {
     id: osdValues
     value: Audio.sink?.audio.volume ?? 0
-    icon: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // ArchRice
+    icon: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // mev-dots
     name: Translation.tr("Volume")
 }

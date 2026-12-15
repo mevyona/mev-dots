@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     property bool inhibit: false
-    // ArchRice : verrouillé avec Spotify en lecture → pas d'extinction ni de mise en veille
+    // mev-dots : verrouillé avec Spotify en lecture → pas d'extinction ni de mise en veille
     // tant que la musique joue (le lecteur du verrouillage reste affiché)
     readonly property bool archriceMusicLocked: GlobalStates.screenLocked
         && MprisController.players.some(p => MprisController.isSpotify(p) && p.isPlaying)

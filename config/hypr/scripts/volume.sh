@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : touches volume et muet. Règlent le canal « Média » (son normal) s'il existe
+# mev-dots : touches volume et muet. Règlent le canal « Média » (son normal) s'il existe
 # (config/wireplumber/…/archrice-audio-roles.conf) : les notifications gardent leur volume.
 # Usage : volume.sh up|down|mute
 # Pas de 1 % par appui ; touche maintenue : le pas grandit avec la durée, jusqu'à 5 %.

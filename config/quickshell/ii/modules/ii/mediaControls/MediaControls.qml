@@ -10,8 +10,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Wayland
-import Quickshell.Widgets // ArchRice
-import Qt5Compat.GraphicalEffects // ArchRice
+import Quickshell.Widgets // mev-dots
+import Qt5Compat.GraphicalEffects // mev-dots
 import Quickshell.Hyprland
 
 Scope {
@@ -75,7 +75,7 @@ Scope {
 
     Loader {
         id: mediaControlsLoader
-        active: GlobalStates.mediaControlsOpen || root.archriceClosing // ArchRice
+        active: GlobalStates.mediaControlsOpen || root.archriceClosing // mev-dots
         onActiveChanged: {
             if (!mediaControlsLoader.active && root.realPlayers.length === 0) {
                 GlobalStates.mediaControlsOpen = false;
@@ -103,20 +103,20 @@ Scope {
                 top: Config.options.bar.vertical ? ((panelWindow.screen.height / 2) - widgetHeight * 1.5) : Appearance.sizes.barHeight
                 bottom: Appearance.sizes.barHeight
                 left: Config.options.bar.vertical ? Appearance.sizes.barHeight
-                    : GlobalStates.archriceMediaCenterX > 0 ? Math.max(0, GlobalStates.archriceMediaCenterX - widgetWidth / 2) // ArchRice
+                    : GlobalStates.archriceMediaCenterX > 0 ? Math.max(0, GlobalStates.archriceMediaCenterX - widgetWidth / 2) // mev-dots
                     : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)
                 right: Appearance.sizes.barHeight
             }
 
-            // ArchRice : pas de masque (l'animation le figeait à sa taille de départ)
+            // mev-dots : pas de masque (l'animation le figeait à sa taille de départ)
 
             Component.onCompleted: {
-                // ArchRice : ouvert au survol, il se ferme quand la souris s'en va
-                GlobalFocusGrab.addPersistent(panelWindow); // ArchRice : survolable barre latérale ouverte
+                // mev-dots : ouvert au survol, il se ferme quand la souris s'en va
+                GlobalFocusGrab.addPersistent(panelWindow); // mev-dots : survolable barre latérale ouverte
             }
             Component.onDestruction: {
                 GlobalFocusGrab.removeDismissable(panelWindow);
-                GlobalFocusGrab.removePersistent(panelWindow); // ArchRice
+                GlobalFocusGrab.removePersistent(panelWindow); // mev-dots
             }
             Connections {
                 target: GlobalFocusGrab
@@ -129,7 +129,7 @@ Scope {
                 id: playerColumnLayout
                 anchors.fill: parent
                 spacing: -Appearance.sizes.elevationMargin // Shadow overlap okay
-                // ArchRice : animation façon Dynamic Island
+                // mev-dots : animation façon Dynamic Island
                 property real reveal: 0
                 Component.onCompleted: reveal = Qt.binding(() => GlobalStates.mediaControlsOpen ? 1 : 0)
                 onRevealChanged: if (reveal <= 0 && !GlobalStates.mediaControlsOpen) root.archriceClosing = false
@@ -151,7 +151,7 @@ Scope {
 
                 Repeater {
                     model: ScriptModel {
-                        // ArchRice : un seul lecteur, celui choisi par MprisController
+                        // mev-dots : un seul lecteur, celui choisi par MprisController
                         values: MprisController.activePlayer ? [MprisController.activePlayer] : root.realPlayers.slice(0, 1)
                     }
                     delegate: PlayerControl {
@@ -231,7 +231,7 @@ Scope {
         }
     }
 
-    // ArchRice : ouverture au survol du lecteur de la barre, fermeture quand la souris s'en va
+    // mev-dots : ouverture au survol du lecteur de la barre, fermeture quand la souris s'en va
     property bool archriceClosing: false
     Connections {
         target: GlobalStates
@@ -268,7 +268,7 @@ Scope {
             GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen;
         }
     }
-    // ArchRice : « Up next » à 10 s de la fin d'un morceau Spotify : petite carte en haut à
+    // mev-dots : « Up next » à 10 s de la fin d'un morceau Spotify : petite carte en haut à
     // droite, sans son, avec le prochain titre (file Spotify via config/hypr/scripts/spotify-next.py)
     // et un rond qui se vide seconde par seconde
     property real archriceUpNextLeft: 0
@@ -398,7 +398,7 @@ Scope {
             }
         }
     }
-    // ArchRice : petite carte comme « Up next » quand on branche / débranche le chargeur :
+    // mev-dots : petite carte comme « Up next » quand on branche / débranche le chargeur :
     // état, pourcentage, temps restant, anneau du niveau. 4 s, ou clic pour la fermer.
     // Avec « Up next » : la plus récente des deux en haut, l'autre glisse dessous.
     property bool archriceBatShown: false

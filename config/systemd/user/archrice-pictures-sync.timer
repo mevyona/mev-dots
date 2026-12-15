@@ -1,5 +1,5 @@
 [Unit]
-Description=ArchRice : synchro des images toutes les 2 minutes
+Description=mev-dots : synchro des images toutes les 2 minutes
 
 [Timer]
 OnBootSec=1min

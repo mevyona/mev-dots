@@ -97,7 +97,7 @@ Singleton {
         if (root.soundEnabled) Audio.playSystemSound("complete");
     }
 
-    // ArchRice : état du chargeur stabilisé, carillons doux
+    // mev-dots : état du chargeur stabilisé, carillons doux
     // (valeur copiée au démarrage, pas une liaison : sinon elle suivrait isPluggedIn tout de suite)
     property bool archricePluggedStable: false
     Component.onCompleted: archricePluggedStable = isPluggedIn

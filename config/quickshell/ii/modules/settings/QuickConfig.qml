@@ -222,7 +222,7 @@ ContentPage {
             checked: Config.options.appearance.transparency.enable
             onCheckedChanged: {
                 Config.options.appearance.transparency.enable = checked;
-                Quickshell.execDetached(["bash", "-c", "sleep 0.5; hyprctl reload"]); // ArchRice : fenêtres opaques si désactivé
+                Quickshell.execDetached(["bash", "-c", "sleep 0.5; hyprctl reload"]); // mev-dots : fenêtres opaques si désactivé
             }
         }
     }
@@ -325,7 +325,7 @@ ContentPage {
         }
     }
 
-    // >>> ArchRice : section Windows
+    // >>> mev-dots : section Windows
     ContentSection {
         id: windowLookSection
         icon: "blur_on"
@@ -435,7 +435,7 @@ ContentPage {
             }
         }
     }
-    // <<< ArchRice : section Windows
+    // <<< mev-dots : section Windows
 
     NoticeBox {
         Layout.fillWidth: true

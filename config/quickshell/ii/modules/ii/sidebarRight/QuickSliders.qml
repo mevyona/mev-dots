@@ -71,17 +71,17 @@ Rectangle {
             visible: active
             active: Config.options.sidebar.quickSliders.showVolume
             sourceComponent: QuickSlider {
-                materialSymbol: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // ArchRice
+                materialSymbol: Audio.volumeIcon(Audio.sink?.audio.muted ?? false) // mev-dots
                 value: Audio.sink.audio.volume
                 onMoved: {
                     Audio.sink.audio.volume = value
                 }
-                StyledToolTip { text: Translation.tr("Media volume") } // ArchRice
-                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]) // ArchRice : aperçu
+                StyledToolTip { text: Translation.tr("Media volume") } // mev-dots
+                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"]) // mev-dots : aperçu
             }
         }
 
-        // ArchRice : volume des notifications, indépendant du son normal
+        // mev-dots : volume des notifications, indépendant du son normal
         Loader {
             anchors {
                 left: parent.left
@@ -97,7 +97,7 @@ Rectangle {
                     Audio.notificationSink.audio.muted = false
                 }
                 StyledToolTip { text: Translation.tr("Notification volume") }
-                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "--properties", "{ media.role = Notification }", "/usr/share/sounds/freedesktop/stereo/message.oga"]) // ArchRice : aperçu
+                onPressedChanged: if (!pressed) Quickshell.execDetached(["pw-play", "--properties", "{ media.role = Notification }", "/usr/share/sounds/freedesktop/stereo/message.oga"]) // mev-dots : aperçu
             }
         }
 

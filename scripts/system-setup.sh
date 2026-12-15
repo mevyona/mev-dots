@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : réglages système (root)
+# mev-dots : réglages système (root)
 #   1. GPU (selon le matériel détecté) : sur un portable hybride, la carte intégrée affiche tout
 #      et la NVIDIA s'endort quand elle ne sert pas ; rien à faire sans NVIDIA
 #   2. Démarrage : logo Arch et barre de chargement ; arrêt animé (Lagtrain) ; sans les lignes « OK »,
@@ -82,7 +82,7 @@ CONF
 for unit in plymouth-poweroff plymouth-reboot plymouth-halt plymouth-kexec; do
     systemctl unmask "$unit.service" >/dev/null 2>&1 || true
     install -Dm644 /dev/stdin "/etc/systemd/system/$unit.service.d/archrice-theme.conf" <<'CONF'
-# ArchRice : thème d'arrêt (Lagtrain) différent de celui du démarrage (archrice)
+# mev-dots : thème d'arrêt (Lagtrain) différent de celui du démarrage (archrice)
 [Service]
 BindReadOnlyPaths=/etc/archrice/plymouthd-shutdown.conf:/etc/plymouth/plymouthd.conf
 CONF
@@ -190,7 +190,7 @@ info "Extinction : 10 s maximum pour fermer les programmes"
 # d'arrêt tourne : on dirait que le PC est bloqué. Au-delà de 10 s, les programmes sont tués.
 for d in system user; do
     install -Dm644 /dev/stdin "/etc/systemd/$d.conf.d/archrice-timeout.conf" <<'CONF'
-# ArchRice : extinction rapide même si un programme ne se ferme pas
+# mev-dots : extinction rapide même si un programme ne se ferme pas
 [Manager]
 DefaultTimeoutStopSec=10s
 CONF

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ArchRice : insère un espace vide juste après l'espace actuel (SUPER + =).
+# mev-dots : insère un espace vide juste après l'espace actuel (SUPER + =).
 # Les fenêtres des espaces suivants sont décalées d'un cran (2 → 3, 3 → 4…),
 # puis on va sur l'espace libéré. Les espaces spéciaux (scratchpad) ne bougent pas.
 import json

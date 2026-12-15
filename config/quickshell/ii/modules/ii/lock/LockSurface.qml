@@ -9,10 +9,10 @@ import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.common.panels.lock
 import qs.modules.ii.bar as Bar
-import qs.modules.ii.mediaControls as Media // ArchRice
-import qs.modules.ii.onScreenDisplay.indicators as Osd // ArchRice
+import qs.modules.ii.mediaControls as Media // mev-dots
+import qs.modules.ii.onScreenDisplay.indicators as Osd // mev-dots
 import Quickshell
-import Quickshell.Hyprland // ArchRice : cacher le curseur
+import Quickshell.Hyprland // mev-dots : cacher le curseur
 import Quickshell.Services.SystemTray
 
 MouseArea {
@@ -35,11 +35,11 @@ MouseArea {
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton
     onPressed: mouse => {
-        root.archriceActivity(); // ArchRice
+        root.archriceActivity(); // mev-dots
         forceFieldFocus();
     }
     onPositionChanged: mouse => {
-        root.archriceActivity(); // ArchRice
+        root.archriceActivity(); // mev-dots
         forceFieldFocus();
     }
 
@@ -64,7 +64,7 @@ MouseArea {
         toolbarOpacity = 1;
     }
 
-    // ArchRice : 3 s sans souris ni clavier → la barre (mot de passe, arrêt) glisse vers le bas,
+    // mev-dots : 3 s sans souris ni clavier → la barre (mot de passe, arrêt) glisse vers le bas,
     // et l'heure disparaît si le lecteur Spotify est là (sinon elle reste, au centre : Background.qml) ;
     // tout revient au moindre mouvement ou appui.
     readonly property bool archriceIdle: GlobalStates.archriceLockIdle
@@ -92,7 +92,7 @@ MouseArea {
     // Key presses
     property bool ctrlHeld: false
     Keys.onPressed: event => {
-        root.archriceActivity(); // ArchRice
+        root.archriceActivity(); // mev-dots
         root.context.resetClearTimer();
         if (event.key === Qt.Key_Control) {
             root.ctrlHeld = true;
@@ -127,7 +127,7 @@ MouseArea {
     //     }
     // }
 
-    // ArchRice : indicateur de volume dans l'écran verrouillé (les touches restent actives) ; la notif
+    // mev-dots : indicateur de volume dans l'écran verrouillé (les touches restent actives) ; la notif
     // de volume habituelle est masquée pendant le verrouillage (OnScreenDisplay.qml) : une seule s'affiche
     property bool archriceVolumeShown: false
     Timer {
@@ -157,7 +157,7 @@ MouseArea {
         Behavior on anchors.topMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     }
 
-    // ArchRice : lecteur Spotify (comme sur l'écran de verrouillage de Windows), au-dessus du mot de
+    // mev-dots : lecteur Spotify (comme sur l'écran de verrouillage de Windows), au-dessus du mot de
     // passe ; seulement Spotify, et seulement quand il est ouvert
     readonly property var archriceSpotify: MprisController.players.find(p => MprisController.isSpotify(p)) ?? null
     Loader {
@@ -170,7 +170,7 @@ MouseArea {
         }
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
-        // ArchRice : quand la barre se cache, le lecteur descend prendre sa place
+        // mev-dots : quand la barre se cache, le lecteur descend prendre sa place
         transform: Translate {
             y: root.archriceIdle ? mainIsland.height + 12 : 0
             Behavior on y { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
@@ -188,7 +188,7 @@ MouseArea {
     // Main toolbar: password box
     Toolbar {
         id: mainIsland
-        archriceGlass: true // ArchRice : verre
+        archriceGlass: true // mev-dots : verre
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
@@ -201,7 +201,7 @@ MouseArea {
         scale: root.toolbarScale
         opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
         Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        // ArchRice : glisse vers le bas quand inactif
+        // mev-dots : glisse vers le bas quand inactif
         transform: Translate {
             y: root.archriceIdle ? mainIsland.height + 40 : 0
             Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
@@ -227,7 +227,7 @@ MouseArea {
         ToolbarTextField {
             id: passwordBox
             Layout.rightMargin: -Layout.leftMargin
-            colBackground: Qt.rgba(1, 1, 1, 0.08) // ArchRice : verre
+            colBackground: Qt.rgba(1, 1, 1, 0.08) // mev-dots : verre
             placeholderText: GlobalStates.screenUnlockFailed ? Translation.tr("Incorrect password") : Translation.tr("Enter password")
 
             // Style
@@ -242,7 +242,7 @@ MouseArea {
             inputMethodHints: Qt.ImhSensitiveData
 
             // Synchronizing (across monitors) and unlocking
-            onTextChanged: { root.context.currentText = this.text; root.archriceActivity(); } // ArchRice : activité
+            onTextChanged: { root.context.currentText = this.text; root.archriceActivity(); } // mev-dots : activité
             onAccepted: {
                 root.context.tryUnlock(ctrlHeld);
             }
@@ -328,7 +328,7 @@ MouseArea {
     // Right toolbar
     Toolbar {
         id: rightIsland
-        archriceGlass: true // ArchRice : verre
+        archriceGlass: true // mev-dots : verre
         anchors {
             left: mainIsland.right
             top: mainIsland.top
@@ -339,7 +339,7 @@ MouseArea {
         scale: root.toolbarScale
         opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
         Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        transform: Translate { // ArchRice : glisse vers le bas avec la barre
+        transform: Translate { // mev-dots : glisse vers le bas avec la barre
             y: root.archriceIdle ? mainIsland.height + 40 : 0
             Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
         }

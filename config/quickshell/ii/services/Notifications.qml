@@ -7,7 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
-import Quickshell.Wayland // ArchRice
+import Quickshell.Wayland // mev-dots
 
 /**
  * Provides extra features not in Quickshell.Services.Notifications:
@@ -35,7 +35,7 @@ Singleton {
         property double time
         property string urgency: notification?.urgency.toString() ?? "normal"
         property Timer timer
-        // ArchRice : dernier contenu connu, remis quand l'appli ferme la notification
+        // mev-dots : dernier contenu connu, remis quand l'appli ferme la notification
         property var archriceKeep: ({})
         function archriceSave() {
             if (notification) archriceKeep = { appIcon, appName, body, image, summary, urgency };
@@ -48,7 +48,7 @@ Singleton {
         Component.onCompleted: archriceSave()
 
         onNotificationChanged: {
-            if (notification === null) { // ArchRice : gardée dans le journal, contenu figé
+            if (notification === null) { // mev-dots : gardée dans le journal, contenu figé
                 const k = archriceKeep;
                 appIcon = k.appIcon ?? ""; appName = k.appName ?? ""; body = k.body ?? "";
                 image = k.image ?? ""; summary = k.summary ?? ""; urgency = k.urgency ?? "normal";
@@ -90,7 +90,7 @@ Singleton {
     }
 
     property bool silent: false
-    property real archriceLastSound: 0 // ArchRice
+    property real archriceLastSound: 0 // mev-dots
     property int unread: 0
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
@@ -197,7 +197,7 @@ Singleton {
                 root.unread++;
             }
             root.notify(newNotifObject);
-            // ArchRice : son de notification, sur le canal « Notifications » (rôle Notification)
+            // mev-dots : son de notification, sur le canal « Notifications » (rôle Notification)
             if (!root.silent && !(notification.hints?.["suppress-sound"] ?? false)
                     && Date.now() - root.archriceLastSound > 400) {
                 root.archriceLastSound = Date.now();
@@ -213,7 +213,7 @@ Singleton {
         root.unread = 0;
     }
 
-    // ArchRice : clic sur une notification → met l'appli au premier plan et lance son action
+    // mev-dots : clic sur une notification → met l'appli au premier plan et lance son action
     // par défaut (ex. ouvrir la conversation Discord), sinon ferme la notification
     readonly property var archriceAliases: ({ "discord": ["discord", "vesktop", "equibop", "webcord", "legcord"] })
     function archriceOpen(n) {
@@ -231,7 +231,7 @@ Singleton {
             root.discardNotification(n.notificationId);
     }
 
-    // ArchRice : code de vérification (2FA) dans une notification, même règle que
+    // mev-dots : code de vérification (2FA) dans une notification, même règle que
     // hypr/scripts/phone.py (find_code) ; "" s'il n'y en a pas
     readonly property string archriceCodeKeywords: "(code|v[ée]rification|verify|verification|otp|pin|passcode|mot de passe|password|confirm|s[ée]curit[ée]|security|connexion|login|sign[- ]?in|authenti|2fa|identifiant|acc[èe]s|validation|one[- ]time|usage unique)"
     // Boutons utiles d'une notification : ses actions (sauf « default », qui est le clic) et

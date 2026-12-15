@@ -37,7 +37,7 @@ LockScreen {
         context: root.context
     }
 
-    // ArchRice : le curseur ne se cache qu'en veille, sur l'écran verrouillé (LockSurface). Hors verrouillage,
+    // mev-dots : le curseur ne se cache qu'en veille, sur l'écran verrouillé (LockSurface). Hors verrouillage,
     // on le remet visible au démarrage de Quickshell et à chaque déverrouillage : si Quickshell a planté ou
     // été rechargé pendant la veille, le réglage restait actif et cachait le curseur partout.
     function archriceCursorAlwaysVisible() {
@@ -68,7 +68,7 @@ LockScreen {
                 Quickshell.execDetached(["bash", "-c", batch])
             } else {
                 restoreTimer.start()
-                root.archriceCursorAlwaysVisible() // ArchRice
+                root.archriceCursorAlwaysVisible() // mev-dots
             }
         }
     }

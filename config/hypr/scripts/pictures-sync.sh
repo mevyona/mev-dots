@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : ~/Pictures <-> Drive « Images », synchronisé dans les deux sens (rclone bisync),
+# mev-dots : ~/Pictures <-> Drive « Images », synchronisé dans les deux sens (rclone bisync),
 # sous-dossiers compris. Les images du Drive sont gardées en local (plus d'attente au
 # chargement) et ce qui est ajouté dans ~/Pictures part sur le Drive au même chemin.
 # Lancé toutes les 2 minutes par archrice-pictures-sync.timer (systemd --user).

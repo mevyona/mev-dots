@@ -1,5 +1,5 @@
 // Lagtrain plymouth theme, github.com/ricol03/lagtrain-plymouth-theme (MIT, voir LICENSE).
-// ArchRice : images repassées en trait crème sur fond noir (au lieu du gris-brun),
+// mev-dots : images repassées en trait crème sur fond noir (au lieu du gris-brun),
 // et mises à l'échelle de l'écran s'il n'est pas en 1920x1080.
 // Utilisé seulement à l'arrêt et au redémarrage (scripts/system-setup.sh).
 Window.SetBackgroundTopColor(0, 0, 0);

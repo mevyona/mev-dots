@@ -37,7 +37,7 @@ Item {
             } else if (event.button === Qt.ForwardButton || event.button === Qt.RightButton) {
                 activePlayer.next();
             } else if (event.button === Qt.LeftButton) {
-                MprisController.archriceFocusPlayer(activePlayer) // ArchRice : le survol ouvre déjà le panneau
+                MprisController.archriceFocusPlayer(activePlayer) // mev-dots : le survol ouvre déjà le panneau
             }
         }
     }

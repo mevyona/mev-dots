@@ -1,5 +1,5 @@
 [Desktop Entry]
-# ArchRice : Google Messages pour le Web en appli à part, pour écrire en RCS depuis le PC
+# mev-dots : Google Messages pour le Web en appli à part, pour écrire en RCS depuis le PC
 # (KDE Connect n'envoie que des SMS/MMS : Android ne donne pas accès au RCS aux autres applis)
 Type=Application
 Name=Messages (RCS)

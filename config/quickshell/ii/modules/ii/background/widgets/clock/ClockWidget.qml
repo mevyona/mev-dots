@@ -22,7 +22,7 @@ AbstractBackgroundWidget {
     property bool wallpaperSafetyTriggered: false
     needsColText: clockStyle === "digital"
     x: forceCenter ? ((root.screenWidth - root.width) / 2) : targetX
-    // ArchRice : écran verrouillé avec le lecteur Spotify → horloge plus haut, pour lui laisser la place
+    // mev-dots : écran verrouillé avec le lecteur Spotify → horloge plus haut, pour lui laisser la place
     readonly property bool archricePlayerShown: GlobalStates.screenLocked && MprisController.players.some(p => MprisController.isSpotify(p))
     y: forceCenter ? ((root.screenHeight - root.height) / 2 - (archricePlayerShown ? root.screenHeight * 0.18 : 0)) : targetY
     Behavior on y { enabled: root.forceCenter; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }

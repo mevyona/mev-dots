@@ -1,4 +1,4 @@
-// ArchRice : écran de connexion SDDM identique à l'écran de verrouillage Quickshell d'end-4
+// mev-dots : écran de connexion SDDM identique à l'écran de verrouillage Quickshell d'end-4
 // (lock.blur + horloge numérique + barre du bas). Valeurs reprises de modules/ii/lock et
 // modules/ii/background ; positions pour du 1080p, mises à l'échelle avec `s`.
 import QtQuick

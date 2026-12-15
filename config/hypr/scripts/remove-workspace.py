@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ArchRice : supprime l'espace actuel (SUPER + -) : ferme ses fenêtres, puis recolle les
+# mev-dots : supprime l'espace actuel (SUPER + -) : ferme ses fenêtres, puis recolle les
 # espaces suivants (3 → 2, 4 → 3…). On reste au même numéro, qui montre l'espace d'après.
 # Si une fenêtre refuse de se fermer (document non enregistré…), rien n'est décalé :
 # les espaces ne sont jamais mélangés.
@@ -35,7 +35,7 @@ for _ in range(30):
         break
     time.sleep(0.1)
 else:
-    subprocess.run(["notify-send", "-a", "ArchRice", "Espace non supprimé",
+    subprocess.run(["notify-send", "-a", "mev-dots", "Espace non supprimé",
                     "Une fenêtre ne s'est pas fermée : les autres espaces n'ont pas bougé."])
     raise SystemExit
 

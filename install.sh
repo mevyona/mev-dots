@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : Hyprland + Quickshell + config perso + logiciels au choix.
+# mev-dots : Hyprland + Quickshell + config perso + logiciels au choix.
 # Autonome : la config de base vient d'end-4/dots-hyprland (GPL-3.0, voir LICENSES/), mais elle
 # est figée dans ce dépôt telle qu'elle tourne ; rien n'est téléchargé chez end-4.
 #
@@ -61,9 +61,9 @@ export ARCHRICE_INSTALLING=1   # pas de proposition de reprise dans les shells l
 # Shell bash (TTY, avant que fish soit le shell par défaut) : proposer la reprise à la connexion
 if ! grep -q 'archrice/install-resume' ~/.bashrc 2>/dev/null; then
     cat >> ~/.bashrc <<'BASHRC'
-# ArchRice : installation interrompue -> proposer de la reprendre
+# mev-dots : installation interrompue -> proposer de la reprendre
 if [[ $- == *i* && -f ~/.local/state/archrice/install-resume && -z "${ARCHRICE_INSTALLING:-}" ]]; then
-    read -rp "L'installation ArchRice a été interrompue. La reprendre ? [O/n] " _ar
+    read -rp "L'installation mev-dots a été interrompue. La reprendre ? [O/n] " _ar
     [[ "${_ar,,}" == n* ]] || bash "$(cat ~/.local/state/archrice/install-resume)/install.sh"
 fi
 BASHRC
@@ -444,7 +444,7 @@ run "Config rofi" bash -c 'rm -rf ~/.config/rofi && mkdir -p ~/.config/rofi && c
 info "Config fish"
 run "Config fish" bash -c 'rm -rf ~/.config/fish && cp -r ./config/fish ~/.config/'
 
-# Sons ArchRice (branchement / débranchement du chargeur)
+# Sons mev-dots (branchement / débranchement du chargeur)
 mkdir -p ~/.local/share/sounds/archrice && cp ./config/sounds/*.oga ~/.local/share/sounds/archrice/
 
 # Portails : « Ouvrir un fichier » avec le sélecteur de Nautilus

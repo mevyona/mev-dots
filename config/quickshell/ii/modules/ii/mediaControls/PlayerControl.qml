@@ -25,8 +25,8 @@ Item { // Player instance
     property real maxVisualizerValue: 1000 // Max value in the data points
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
-    property bool archriceClickToFocus: true // ArchRice : faux sur l'écran de verrouillage
-    property bool archriceGlass: false // ArchRice : carte translucide, fondue dans le fond (écran de verrouillage)
+    property bool archriceClickToFocus: true // mev-dots : faux sur l'écran de verrouillage
+    property bool archriceGlass: false // mev-dots : carte translucide, fondue dans le fond (écran de verrouillage)
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
@@ -79,7 +79,7 @@ Item { // Player instance
         id: coverArtDownloader
         property string targetFile: root.artUrl
         property string artFilePath: root.artFilePath
-        // ArchRice : téléchargement dans un fichier temporaire puis renommage, pour que personne
+        // mev-dots : téléchargement dans un fichier temporaire puis renommage, pour que personne
         // (fond du verrouillage) ne lise une pochette à moitié écrite ; fichier vide = refait
         command: [ "bash", "-c", `[ -s '${artFilePath}' ] || { t=$(mktemp '${artFilePath}.part.XXXXXX') && curl -4 -fsSL '${targetFile}' -o "$t" && mv -f "$t" '${artFilePath}'; rm -f "$t"; }` ]
         onExited: (exitCode, exitStatus) => {
@@ -100,16 +100,16 @@ Item { // Player instance
 
     StyledRectangularShadow {
         target: background
-        visible: !root.archriceGlass // ArchRice
+        visible: !root.archriceGlass // mev-dots
     }
     Rectangle { // Background
         id: background
         anchors.fill: parent
         anchors.margins: Appearance.sizes.elevationMargin
-        color: root.archriceGlass ? "transparent" : ColorUtils.applyAlpha(blendedColors.colLayer0, 1) // ArchRice : sans cadre sur l'écran verrouillé
+        color: root.archriceGlass ? "transparent" : ColorUtils.applyAlpha(blendedColors.colLayer0, 1) // mev-dots : sans cadre sur l'écran verrouillé
         radius: root.radius
 
-        // ArchRice : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)
+        // mev-dots : clic sur le lecteur = ouvrir l'appli qui joue (les boutons, au-dessus, restent prioritaires)
         MouseArea {
             anchors.fill: parent
             enabled: root.archriceClickToFocus
@@ -128,7 +128,7 @@ Item { // Player instance
 
         StyledImage {
             id: blurredArt
-            visible: !root.archriceGlass // ArchRice : le fond flouté de l'écran suffit
+            visible: !root.archriceGlass // mev-dots : le fond flouté de l'écran suffit
             anchors.fill: parent
             source: root.displayedArtFilePath
             fillMode: Image.PreserveAspectCrop
@@ -202,7 +202,7 @@ Item { // Player instance
                     id: trackTitle
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.large
-                    color: root.archriceGlass ? "white" : blendedColors.colOnLayer0 // ArchRice : lisible sur le fond flouté
+                    color: root.archriceGlass ? "white" : blendedColors.colOnLayer0 // mev-dots : lisible sur le fond flouté
                     elide: Text.ElideRight
                     text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Untitled"
                     animateChange: true
@@ -261,7 +261,7 @@ Item { // Player instance
                                     trackColor: blendedColors.colSecondaryContainer
                                     handleColor: blendedColors.colPrimary
                                     value: root.player?.position / root.player?.length
-                                    tooltipContent: StringUtils.friendlyTimeForSeconds(value * (root.player?.length ?? 0)) // ArchRice
+                                    tooltipContent: StringUtils.friendlyTimeForSeconds(value * (root.player?.length ?? 0)) // mev-dots
                                     onMoved: {
                                         root.player.position = value * root.player.length;
                                     }

@@ -1,4 +1,4 @@
-// ArchRice : fastfetch. « ff » (config/fish/functions/ff.fish) y ajoute une image au hasard
+// mev-dots : fastfetch. « ff » (config/fish/functions/ff.fish) y ajoute une image au hasard
 // de ~/Pictures/fastfetch ; « fastfetch » seul garde le logo Arch.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",

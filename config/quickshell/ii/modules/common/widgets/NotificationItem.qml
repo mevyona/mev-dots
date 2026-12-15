@@ -13,8 +13,8 @@ Item { // Notification item area
     id: root
     property var notificationObject
     property bool expanded: false
-    property bool popup: false // ArchRice : affichée en haut de l'écran (pas dans la barre latérale)
-    // ArchRice : boutons utiles seulement. « Copier » n'existe que pour un code de vérification
+    property bool popup: false // mev-dots : affichée en haut de l'écran (pas dans la barre latérale)
+    // mev-dots : boutons utiles seulement. « Copier » n'existe que pour un code de vérification
     // (et ne copie que le code) ; s'il ne reste que la croix, elle va à droite dans la carte.
     readonly property var archriceActions: Notifications.archriceActions(notificationObject)
     readonly property string archriceCode: Notifications.archriceCodeOf(notificationObject)
@@ -64,7 +64,7 @@ Item { // Notification item area
             easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
         }
         onFinished: () => {
-            // ArchRice : en haut de l'écran, cachée seulement (reste dans l'historique)
+            // mev-dots : en haut de l'écran, cachée seulement (reste dans l'historique)
             if (root.popup) Notifications.timeoutNotification(notificationObject.notificationId);
             else Notifications.discardNotification(notificationObject.notificationId);
         }
@@ -77,13 +77,13 @@ Item { // Notification item area
         interactive: expanded
         automaticallyReset: false
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        cursorShape: Qt.PointingHandCursor // ArchRice : un clic ouvre l'appli
+        cursorShape: Qt.PointingHandCursor // mev-dots : un clic ouvre l'appli
 
         onClicked: (mouse) => {
             if (mouse.button === Qt.MiddleButton) {
                 root.destroyWithAnimation();
             }
-            else if (mouse.button === Qt.LeftButton) Notifications.archriceOpen(root.notificationObject); // ArchRice
+            else if (mouse.button === Qt.LeftButton) Notifications.archriceOpen(root.notificationObject); // mev-dots
         }
 
         onDraggingChanged: () => {
@@ -146,7 +146,7 @@ Item { // Notification item area
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
         }
 
-        NotificationActionButton { // ArchRice : seule action → croix à droite dans la carte
+        NotificationActionButton { // mev-dots : seule action → croix à droite dans la carte
             id: archriceClose
             readonly property bool shown: root.archriceOnlyClose && root.expanded && !root.onlyNotification // seule : croix dans l'en-tête
             opacity: shown ? 1 : 0
@@ -199,7 +199,7 @@ Item { // Notification item area
                     text: root.notificationObject.summary || ""
                 }
                 StyledText {
-                    // ArchRice : notification seule → passage direct au texte déplié, sans fondu
+                    // mev-dots : notification seule → passage direct au texte déplié, sans fondu
                     // (le texte s'éteignait un instant : flash au survol)
                     opacity: (!root.expanded || root.onlyNotification) ? 1 : 0
                     visible: opacity > 0
@@ -232,7 +232,7 @@ Item { // Notification item area
                         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                     }
                     Layout.fillWidth: true
-                    // ArchRice : le texte s'arrête avant la croix (dans la carte, ou dans l'en-tête
+                    // mev-dots : le texte s'arrête avant la croix (dans la carte, ou dans l'en-tête
                     // pour une notification seule : 26 px + espace)
                     Layout.rightMargin: archriceClose.shown ? archriceClose.width + 6 :
                         (root.onlyNotification && root.archriceOnlyClose) ? 34 : 0
@@ -251,11 +251,11 @@ Item { // Notification item area
                         GlobalStates.sidebarRightOpen = false
                     }
                     
-                    PointingHandLinkHover { cursorShape: Qt.PointingHandCursor } // ArchRice : tout le texte est cliquable (ouvre l'appli)
+                    PointingHandLinkHover { cursorShape: Qt.PointingHandCursor } // mev-dots : tout le texte est cliquable (ouvre l'appli)
                 }
 
                 Item {
-                    visible: !root.archriceOnlyClose // ArchRice
+                    visible: !root.archriceOnlyClose // mev-dots
                     Layout.fillWidth: true
                     implicitWidth: actionsFlickable.implicitWidth
                     implicitHeight: actionsFlickable.implicitHeight
@@ -316,7 +316,7 @@ Item { // Notification item area
 
                             Repeater {
                                 id: actionRepeater
-                                model: root.archriceActions // ArchRice : pas de bouton « Show » (le clic sur la notification le fait)
+                                model: root.archriceActions // mev-dots : pas de bouton « Show » (le clic sur la notification le fait)
                                 NotificationActionButton {
                                     id: notifAction
                                     required property var modelData
@@ -335,9 +335,9 @@ Item { // Notification item area
                                 implicitWidth: (root.archriceActions.length == 0) ? ((actionsFlickable.width - actionRowLayout.spacing) / 2) : 
                                     (contentItem.implicitWidth + leftPadding + rightPadding)
 
-                                visible: root.archriceCode !== "" // ArchRice
+                                visible: root.archriceCode !== "" // mev-dots
                                 onClicked: {
-                                    Quickshell.clipboardText = root.archriceCode // ArchRice : le code seulement
+                                    Quickshell.clipboardText = root.archriceCode // mev-dots : le code seulement
                                     copyIcon.text = "inventory"
                                     copyIconTimer.restart()
                                 }

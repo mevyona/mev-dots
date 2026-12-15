@@ -126,7 +126,7 @@ Scope {
     IpcHandler {
         target: "search"
 
-        function altTabSelect(id: int): void { // ArchRice : ALT + Tab
+        function altTabSelect(id: int): void { // mev-dots : ALT + Tab
             GlobalStates.altTabWorkspace = id;
             GlobalStates.overviewOpen = true;
         }

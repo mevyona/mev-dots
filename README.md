@@ -1,10 +1,10 @@
-# ArchRice
+# mev-dots
 
 My Arch Linux setup: **Hyprland** + a custom **Quickshell** desktop shell, system tweaks and apps,
 installable on any Arch machine with a single command.
 
 ```bash
-git clone https://github.com/mevyona/ArchRice ~/ArchRice && ~/ArchRice/install.sh
+git clone https://github.com/mevyona/mev-dots ~/mev-dots && ~/mev-dots/install.sh
 ```
 
 ## Highlights

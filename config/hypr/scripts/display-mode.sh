@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : affichage avec un écran externe / projecteur (SUPER + P), comme Windows + P.
+# mev-dots : affichage avec un écran externe / projecteur (SUPER + P), comme Windows + P.
 # Usage : display-mode.sh [extend|mirror|internal|external]   (sans argument : menu rofi)
 # Le choix dure jusqu'au prochain rechargement de la config Hyprland (par défaut : étendre).
 # Écran « principal » : l'écran interne (eDP, LVDS, DSI), sinon le premier écran (PC de bureau)
@@ -10,7 +10,7 @@ main = next((n for n in names if n.startswith(("eDP", "LVDS", "DSI"))), names[0]
 print(main, next((n for n in names if n != main), ""))')
 
 if [ -z "$external" ]; then
-    notify-send -a ArchRice "Affichage" "Aucun écran externe branché."
+    notify-send -a mev-dots "Affichage" "Aucun écran externe branché."
     exit 1
 fi
 
@@ -54,4 +54,4 @@ case "$choice" in
         label="$external seul (SUPER + P pour revenir)" ;;
     *) echo "usage : $0 [extend|mirror|internal|external]"; exit 1 ;;
 esac
-notify-send -a ArchRice "Affichage" "$label"
+notify-send -a mev-dots "Affichage" "$label"

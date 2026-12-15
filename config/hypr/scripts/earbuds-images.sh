@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ArchRice : photos des écouteurs QCY MeloBuds Pro pour l'onglet Earbuds (façon macOS).
+# mev-dots : photos des écouteurs QCY MeloBuds Pro pour l'onglet Earbuds (façon macOS).
 # Téléchargées depuis le site officiel de QCY et découpées ici, sur la machine : elles
 # restent la propriété de QCY et ne sont pas dans le dépôt. Résultat dans
 # ~/.local/share/archrice/earbuds : bud-left.png, bud-right.png (miroir), case.png, en blanc.

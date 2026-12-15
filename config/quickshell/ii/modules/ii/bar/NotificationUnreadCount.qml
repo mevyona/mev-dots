@@ -8,7 +8,7 @@ MaterialSymbol {
     readonly property bool showUnreadCount: Config.options.bar.indicators.notifications.showUnreadCount
     text: Notifications.silent ? "notifications_paused" : "notifications"
     iconSize: Appearance.font.pixelSize.larger
-    fill: 1 // ArchRice : cloche pleine
+    fill: 1 // mev-dots : cloche pleine
     color: rightSidebarButton.colText
 
     Rectangle {
@@ -21,7 +21,7 @@ MaterialSymbol {
             topMargin: root.showUnreadCount ? 0 : 3
         }
         radius: Appearance.rounding.full
-        color: "#e5484d" // ArchRice : badge rouge
+        color: "#e5484d" // mev-dots : badge rouge
         z: 1
 
         implicitHeight: root.showUnreadCount ? Math.max(notificationCounterText.implicitWidth, notificationCounterText.implicitHeight) : 8
@@ -32,7 +32,7 @@ MaterialSymbol {
             visible: root.showUnreadCount
             anchors.centerIn: parent
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: "white" // ArchRice
+            color: "white" // mev-dots
             text: Notifications.unread
         }
     }
