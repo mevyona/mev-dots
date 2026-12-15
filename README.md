@@ -1,26 +1,52 @@
 # ArchRice
 
-Ma config Arch Linux : Hyprland + Quickshell, réglages perso et logiciels.
+My Arch Linux setup: **Hyprland** + a custom **Quickshell** desktop shell, system tweaks and apps,
+installable on any Arch machine with a single command.
 
 ```bash
 git clone https://github.com/mevyona/ArchRice ~/ArchRice && ~/ArchRice/install.sh
 ```
 
-## Autonome
+## Highlights
 
-Le dépôt ne dépend d'aucun autre dépôt de dotfiles : tout ce qui est installé est ici, figé
-tel que ça tourne. Seuls les paquets d'Arch (Hyprland, etc.) et leurs mises à jour viennent
-de l'extérieur.
+- **Lock screen & login (SDDM)**: blurred, animated album-art background, Spotify player,
+  glass effect, Material shapes for the password field.
+- **Notifications**: swipe to dismiss (mouse or touchpad), click to open the app,
+  one-click copy for 2FA codes.
+- **Phone integration (KDE Connect)**: SMS/MMS conversations, contacts, file sharing and battery alerts.
+- **Earbuds tab**: battery, noise-cancelling modes and "find my earbuds" ring for QCY earbuds.
+- **Audio**: volume remembered per output device, separate volume for notification sounds.
+- **Hardware**: hybrid GPU handling, external display menu, 144 Hz laptop panel,
+  80% battery charge limit, Plymouth boot and shutdown animations.
+- **Keyboard-driven workflow**: workspace management, window moving and resizing, OCR, color picker,
+  emoji picker.
 
-- `config/` : copié tel quel dans `~/.config` par `install.sh`.
-- `packages/` : listes de dépendances (PKGBUILD) ; Quickshell est compilé à un commit précis.
-- `scripts/` : réglages système (Plymouth, SDDM, GPU, limite de batterie).
+## Installer
 
-## Crédits et licences
+`install.sh` is **resumable**: if it is interrupted (reboot, Ctrl+C…), it picks up where it left off on
+the next run; `./install.sh --restart` starts from scratch.
 
-- Base Hyprland + Quickshell (`config/quickshell/ii`, `config/hypr/hyprland`, thèmes, PKGBUILD
-  de `packages/`) : [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) (illogical-impulse),
-  GPL-3.0, modifiée pour ArchRice. Le dépôt est donc sous GPL-3.0 (`LICENSE`).
-- Police Google Sans Flex (`fonts/google-sans-flex`) : SIL Open Font License 1.1.
-- Animation d'extinction Lagtrain (`config/plymouth/lagtrain`) : MIT, voir son `LICENSE`.
-- Protocole des écouteurs QCY : documenté par MelobudsNext et QCYKit (MIT).
+- Everything is logged to `~/.cache/archrice/install-<date>.log`.
+- Critical steps (system update, AUR helper, base packages) stop the script.
+  Other failures are recorded and summarized at the end.
+- Hardware is detected automatically (GPU drivers, laptop tools).
+- Optional apps can be picked from a menu: install all, choose one by one, or skip.
+
+## Self-contained
+
+Nothing is downloaded from other dotfiles repositories: everything that gets installed lives here, pinned
+exactly as it runs. Only Arch packages (Hyprland, etc.) and their updates come from outside.
+
+| Path | Contents |
+|---|---|
+| `config/` | Copied as-is to `~/.config` by `install.sh` |
+| `packages/` | Dependency lists (PKGBUILD); Quickshell is built from a pinned commit |
+| `scripts/` | System setup: Plymouth, SDDM, GPU, battery limit |
+
+## Credits & licenses
+
+- Originally forked from [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) (GPL-3.0),
+  so this repository is licensed under **GPL-3.0** (see `LICENSE`).
+- Google Sans Flex font (`fonts/google-sans-flex`): SIL Open Font License 1.1.
+- Lagtrain shutdown animation (`config/plymouth/lagtrain`): MIT, see its `LICENSE`.
+- QCY earbuds protocol: documented by MelobudsNext and QCYKit (MIT).
