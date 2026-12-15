@@ -37,6 +37,7 @@ Item {
                 root.showBluetoothDialog = false;
                 root.showAudioOutputDialog = false;
                 root.showAudioInputDialog = false;
+                root.showNightLightDialog = false; // mev-dots: every submenu closes with the sidebar
             }
         }
     }
@@ -160,7 +161,12 @@ Item {
         readonly property bool shown: root[shownPropertyString]
         anchors.fill: parent
 
-        onShownChanged: if (shown) toggleDialogLoader.active = true;
+        // mev-dots: also hide the dialog when its state turns false without its own close button
+        // (sidebar closed); before, only onDismiss hid it, so it stayed open
+        onShownChanged: {
+            if (shown) toggleDialogLoader.active = true;
+            else if (toggleDialogLoader.item) toggleDialogLoader.item.show = false;
+        }
         active: shown
         onActiveChanged: {
             if (active) {
