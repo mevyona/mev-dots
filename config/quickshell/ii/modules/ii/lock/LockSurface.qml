@@ -12,7 +12,7 @@ import qs.modules.ii.bar as Bar
 import qs.modules.ii.mediaControls as Media // mev-dots
 import qs.modules.ii.onScreenDisplay.indicators as Osd // mev-dots
 import Quickshell
-import Quickshell.Hyprland // mev-dots : cacher le curseur
+import Quickshell.Hyprland // mev-dots: hide the cursor
 import Quickshell.Services.SystemTray
 
 MouseArea {
@@ -64,9 +64,10 @@ MouseArea {
         toolbarOpacity = 1;
     }
 
-    // mev-dots : 3 s sans souris ni clavier → la barre (mot de passe, arrêt) glisse vers le bas,
-    // et l'heure disparaît si le lecteur Spotify est là (sinon elle reste, au centre : Background.qml) ;
-    // tout revient au moindre mouvement ou appui.
+    // mev-dots: 3 s without mouse or keyboard → the bar (password, power) slides down;
+    // with the Spotify player, the time dims, the background cover art turns sharp and the
+    // player switches to its minimal mode (Background.qml, ArchriceCoverBackground.qml, PlayerControl.qml);
+    // everything comes back on the slightest movement or key press.
     readonly property bool archriceIdle: GlobalStates.archriceLockIdle
     function archriceActivity() {
         GlobalStates.archriceLockIdle = false;
@@ -78,8 +79,8 @@ MouseArea {
         running: true
         onTriggered: GlobalStates.archriceLockIdle = true
     }
-    // le curseur disparaît avec le reste : Hyprland le cache dès qu'il est immobile
-    // (délai quasi nul) pendant la veille, et le remontre au premier mouvement
+    // the cursor disappears with the rest: Hyprland hides it as soon as it stops moving
+    // (near-zero delay) while idle, and shows it again on the first movement
     function archriceCursorHidden(hidden) {
         Hyprland.dispatch(`function() hl.config({cursor = {inactive_timeout = ${hidden ? 0.1 : 0}}}) end`);
     }
@@ -127,8 +128,8 @@ MouseArea {
     //     }
     // }
 
-    // mev-dots : indicateur de volume dans l'écran verrouillé (les touches restent actives) ; la notif
-    // de volume habituelle est masquée pendant le verrouillage (OnScreenDisplay.qml) : une seule s'affiche
+    // mev-dots: volume indicator on the lock screen (the keys stay active); the usual volume
+    // OSD is hidden while locked (OnScreenDisplay.qml): only one is shown
     property bool archriceVolumeShown: false
     Timer {
         id: archriceVolumeTimer
@@ -157,8 +158,8 @@ MouseArea {
         Behavior on anchors.topMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     }
 
-    // mev-dots : lecteur Spotify (comme sur l'écran de verrouillage de Windows), au-dessus du mot de
-    // passe ; seulement Spotify, et seulement quand il est ouvert
+    // mev-dots: Spotify player (like on the Windows lock screen), above the password
+    // field; Spotify only, and only when it is open
     readonly property var archriceSpotify: MprisController.players.find(p => MprisController.isSpotify(p)) ?? null
     Loader {
         id: archricePlayer
@@ -170,7 +171,7 @@ MouseArea {
         }
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
-        // mev-dots : quand la barre se cache, le lecteur descend prendre sa place
+        // mev-dots: when the bar hides, the player moves down to take its place
         transform: Translate {
             y: root.archriceIdle ? mainIsland.height + 12 : 0
             Behavior on y { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
@@ -182,6 +183,7 @@ MouseArea {
             radius: Appearance.rounding.normal
             archriceClickToFocus: false
             archriceGlass: true
+            archriceMinimal: root.archriceIdle
         }
     }
 
@@ -201,7 +203,7 @@ MouseArea {
         scale: root.toolbarScale
         opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
         Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        // mev-dots : glisse vers le bas quand inactif
+        // mev-dots: slides down when idle
         transform: Translate {
             y: root.archriceIdle ? mainIsland.height + 40 : 0
             Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
@@ -242,7 +244,7 @@ MouseArea {
             inputMethodHints: Qt.ImhSensitiveData
 
             // Synchronizing (across monitors) and unlocking
-            onTextChanged: { root.context.currentText = this.text; root.archriceActivity(); } // mev-dots : activité
+            onTextChanged: { root.context.currentText = this.text; root.archriceActivity(); } // mev-dots: activity
             onAccepted: {
                 root.context.tryUnlock(ctrlHeld);
             }
@@ -339,7 +341,7 @@ MouseArea {
         scale: root.toolbarScale
         opacity: root.toolbarOpacity * (root.archriceIdle ? 0 : 1)
         Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        transform: Translate { // mev-dots : glisse vers le bas avec la barre
+        transform: Translate { // mev-dots: slides down with the bar
             y: root.archriceIdle ? mainIsland.height + 40 : 0
             Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutCubic } }
         }

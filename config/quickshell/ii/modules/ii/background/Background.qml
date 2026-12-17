@@ -224,7 +224,7 @@ Variants {
                 }
             }
 
-            ArchriceCoverBackground { anchors.fill: parent } // mev-dots : pochette Spotify floutée au verrouillage
+            ArchriceCoverBackground { anchors.fill: parent } // mev-dots: blurred Spotify cover art on the lock screen
 
             WidgetCanvas {
                 id: widgetCanvas
@@ -268,9 +268,12 @@ Variants {
                 }
 
                 FadeLoader {
-                    // mev-dots : au repos sur l'écran verrouillé, l'heure ne se cache que si le lecteur Spotify
-                    // est affiché ; sans lecteur elle reste visible, au centre (seul le mot de passe se cache)
-                    shown: Config.options.background.widgets.clock.enable && !(GlobalStates.screenLocked && GlobalStates.archriceLockIdle && MprisController.players.some(p => MprisController.isSpotify(p)))
+                    // mev-dots: when idle on the lock screen with the Spotify player, the time dims
+                    // (without hiding) to reveal the sharp cover art
+                    shown: Config.options.background.widgets.clock.enable
+                    readonly property bool archriceDimmed: GlobalStates.screenLocked && GlobalStates.archriceLockIdle && MprisController.players.some(p => MprisController.isSpotify(p))
+                    opacity: shown ? (archriceDimmed ? 0.35 : 1) : 0
+                    animation: NumberAnimation { duration: 450; easing.type: Easing.OutCubic }
                     sourceComponent: ClockWidget {
                         screenWidth: bgRoot.screen.width
                         screenHeight: bgRoot.screen.height

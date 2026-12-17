@@ -1,7 +1,7 @@
-// mev-dots : fond de l'écran de verrouillage = pochette Spotify floutée (comme sur Mac).
-// Placé dans le fond (Background.qml), sous l'horloge et les widgets, pour ne pas les cacher.
-// comme sur Mac, quand Spotify est là, le fond est sa pochette floutée ; au changement de
-// morceau, la nouvelle arrive en fondu enchaîné avec un léger zoom. Pochette téléchargée par le lecteur.
+// mev-dots: lock screen background = blurred Spotify cover art (like on macOS).
+// Placed in the background layer (Background.qml), under the clock and widgets, so it does not hide them.
+// like on macOS, when Spotify is there, the background is its blurred cover art; on track
+// change, the new one crossfades in with a slight zoom. Cover art downloaded by the player.
 import QtQuick
 import QtQuick.Effects
 import qs
@@ -10,12 +10,12 @@ import qs.modules.common
 
 Item {
     id: archriceCoverBg
-    clip: true // la dérive ne déborde pas
-    // pochette téléchargée par le lecteur (PlayerControl) : même nom de fichier
+    clip: true // the drift does not overflow
+    // cover art downloaded by the player (PlayerControl): same file name
     readonly property var spotify: MprisController.players.find(p => MprisController.isSpotify(p)) ?? null
     readonly property string artUrl: spotify?.trackArtUrl ?? ""
     readonly property string art: (GlobalStates.screenLocked && artUrl !== "") ? Qt.resolvedUrl(`${Directories.coverArt}/${Qt.md5(artUrl)}`) : ""
-    // le fichier peut ne pas être encore téléchargé : on réessaie
+    // the file may not be downloaded yet: retry
     Timer {
         interval: 700
         repeat: true
@@ -53,51 +53,75 @@ Item {
         NumberAnimation { id: coverOut; property: "opacity"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
     }
 
+    // mev-dots: when idle on the lock screen, the cover art fades to its sharp version
+    property real sharpProgress: GlobalStates.archriceLockIdle ? 1 : 0
+    Behavior on sharpProgress { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+
+    // sharp cover art, covered by its blurred copy while the screen is active
     Item {
         id: covers
-        // mev-dots : très léger zoom / dézoom lent, en boucle
         anchors.fill: parent
-        scale: 1.03
-        SequentialAnimation on scale {
-            running: archriceCoverBg.visible
-            loops: Animation.Infinite
-            NumberAnimation { from: 1.03; to: 1.08; duration: 14000; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 1.08; to: 1.03; duration: 14000; easing.type: Easing.InOutSine }
+        Item {
+            id: zoomer
+            // mev-dots: very slight slow zoom in / out, looping
+            anchors.fill: parent
+            scale: 1.03
+            SequentialAnimation on scale {
+                running: archriceCoverBg.visible
+                loops: Animation.Infinite
+                NumberAnimation { from: 1.03; to: 1.08; duration: 14000; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 1.08; to: 1.03; duration: 14000; easing.type: Easing.InOutSine }
+            }
+            Image {
+                id: coverA
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                opacity: 0
+                onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverA)
+            }
+            Image {
+                id: coverB
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                opacity: 0
+                onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverB)
+            }
         }
+    }
+    // a MultiEffect whose source is a hidden ShaderEffectSource renders nothing: blur a visible
+    // copy of the cover art through its layer instead
+    ShaderEffectSource {
+        anchors.fill: parent
+        sourceItem: covers
+        opacity: 1 - archriceCoverBg.sharpProgress
+        visible: opacity > 0
         layer.enabled: true
-        layer.textureSize: Qt.size(240, 135) // rendu réduit puis agrandi : couleurs fondues
+        layer.textureSize: Qt.size(240, 135) // rendered small then scaled up: blended colors
         layer.smooth: true
         layer.effect: MultiEffect {
             blurEnabled: true
             blurMax: 64
-            blur: 0.6 // flou modéré : on devine encore la pochette
+            blur: 0.6 // moderate blur: the cover art is still recognizable
             saturation: 0.25
             brightness: -0.12
         }
-        Image {
-            id: coverA
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(200, 200) // petite : agrandie puis floutée
-            asynchronous: true
-            cache: false
-            opacity: 0
-            onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverA)
-        }
-        Image {
-            id: coverB
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(200, 200)
-            asynchronous: true
-            cache: false
-            opacity: 0
-            onStatusChanged: if (status === Image.Ready) archriceCoverBg.swapTo(coverB)
-        }
     }
-    Rectangle { // voile sombre pour la lisibilité
+    Rectangle { // dark veil for readability, lighter over the sharp cover art
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.28)
+        color: Qt.rgba(0, 0, 0, 0.28 - 0.14 * archriceCoverBg.sharpProgress)
+    }
+    Rectangle { // bottom gradient: keeps the player readable over the sharp cover art
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: parent.height * 0.45
+        opacity: archriceCoverBg.sharpProgress
+        visible: opacity > 0
+        gradient: Gradient {
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.55) }
+        }
     }
 }
-

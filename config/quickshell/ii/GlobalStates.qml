@@ -14,18 +14,18 @@ Singleton {
     property bool sidebarLeftOpen: false
     property bool sidebarRightOpen: false
     property bool mediaControlsOpen: false
-    // mev-dots : lecteur de la barre (position du centre, survol de la pastille et du panneau)
+    // mev-dots: bar player (center position, hover over the pill and the panel)
     property real archriceMediaCenterX: 0
     property bool archriceMediaHovered: false
     property bool archricePopupHovered: false
-    property bool archriceLockIdle: false // mev-dots : verrouillé sans activité depuis 3 s (barre cachée, heure aussi si Spotify est là)
+    property bool archriceLockIdle: false // mev-dots: locked and idle for 3 s (bar hidden; with Spotify: time dimmed, sharp cover art)
     property bool archriceNotifSwiping: false // mev-dots : bulle de notification en glissement
     property bool osdBrightnessOpen: false
     property bool osdVolumeOpen: false
     property bool oskOpen: false
     property bool overlayOpen: false
     property bool overviewOpen: false
-    property int altTabWorkspace: 0 // mev-dots : espace sélectionné par ALT + Tab
+    property int altTabWorkspace: 0 // mev-dots: workspace selected by ALT + Tab
     onOverviewOpenChanged: if (!overviewOpen) altTabWorkspace = 0
     property bool regionSelectorOpen: false
     property bool searchOpen: false
