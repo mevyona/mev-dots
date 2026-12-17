@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# mev-dots : insère un espace vide juste après l'espace actuel (SUPER + =).
-# Les fenêtres des espaces suivants sont décalées d'un cran (2 → 3, 3 → 4…),
-# puis on va sur l'espace libéré. Les espaces spéciaux (scratchpad) ne bougent pas.
+# mev-dots: inserts an empty workspace right after the current one (SUPER + =).
+# Following workspaces are renumbered (2 → 3, 3 → 4…) rather than having their windows moved,
+# so their layout (split sizes, floating windows) stays exactly as it was.
+# Special workspaces (scratchpad) do not move.
 import json
 import subprocess
 
@@ -15,10 +16,8 @@ def dispatch(lua):
 
 
 current = json.loads(hypr("activeworkspace", "-j"))["id"]
-clients = json.loads(hypr("clients", "-j"))
-# Du dernier espace vers le premier, pour ne jamais mélanger deux espaces
-for c in sorted(clients, key=lambda c: -c["workspace"]["id"]):
-    ws = c["workspace"]["id"]
-    if ws > current:
-        dispatch(f'hl.dsp.window.move({{ workspace = {ws + 1}, window = "address:{c["address"]}", follow = false }})')
+ids = [w["id"] for w in json.loads(hypr("workspaces", "-j"))]
+# Highest first, so each target number is already free
+for ws in sorted((i for i in ids if i > current), reverse=True):
+    dispatch(f"hl.dsp.workspace.change_id({{ workspace = {ws}, id = {ws + 1} }})")
 dispatch(f"hl.dsp.focus({{ workspace = {current + 1} }})")
